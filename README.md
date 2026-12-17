@@ -11,7 +11,7 @@ Use Node.js 24 and npm. Run `npm ci` and `npm test`. The experiment needs no cre
 | Baseline | 3 | 7 | Duplicate fulfillment |
 | Reference | 1 | 9 | Pass |
 
-Both handlers are explicit test fixtures. The reference illustrates the expected behavior. Automated repair and SonarQube verification are still pending.
+Both handlers are explicit test fixtures. The reference illustrates the expected behavior. The autonomous crew below generates a separate repair.
 
 ## Development
 
@@ -22,3 +22,21 @@ Built for WeMakeDevs Night Shift with Tirion as the primary coding agent. Codex 
 Run `npm run shift -- demo` to compare both fixtures. Omega saves checkpoints and timestamped events under `runs/demo/`. Use a new ID for a fresh run.
 
 To test recovery, run `NIGHTMARE_PAUSE=1 node src/shift.ts demo2`. When the reference step pauses, interrupt with Ctrl+C and restart with `node src/shift.ts demo2`. Check that `runs/demo2/events.jsonl` contains one baseline and one reference result. The automated test uses SIGKILL. Recovery covers completed steps. An interrupted tool may execute again before its checkpoint is saved.
+
+## Run the autonomous crew
+
+Install Node 24, Docker, and the authenticated Tirion CLI on your PATH. Pull `node:24-alpine`, then run:
+
+```sh
+npm ci
+npm test
+npm run night -- first
+```
+
+Omega coordinates three agents through a Tirion model adapter. A planner selects the delivery count, a detective reads the actual cart state, and a reporter summarizes independent checks. A separate headless Tirion call generates a standalone TypeScript candidate from the failing handler. A second attempt can use verification feedback. Model calls consume your configured allowance.
+
+The host compares orders and stock across 14 scenarios. Candidate code runs in a resource-limited, read-only container without network access or host mounts. The verifier retests the accepted candidate. No run pushes or merges changes.
+
+Read `runs/crew/first/morning.md`, `activity.jsonl`, `diagnosis.txt` and `verification.json`. Restart with the same ID and unchanged checkout to resume. Use one process per ID. Completed steps and saved model replies are reused. A call interrupted before persistence can run again. Use a fresh ID after changing source.
+
+The reviewed sample in `examples/payment-candidate.ts` came from live01. To check a reviewed candidate, include its exact bytes at that path in a review branch, then run `npm run review -- live01 FULL_COMMIT_SHA` with GitHub CLI authenticated. This records the SonarCloud check for the matching commit in sonar.json. Missing or failed checks block review. A commit check does not prove production correctness. The sample only models serial, in-memory payments.

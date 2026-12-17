@@ -13,6 +13,8 @@
   },
   "scripts": {
     "test": "node --test test/*.ts",
-    "shift": "node src/shift.ts"
+    "shift": "node src/shift.ts",
+    "night": "node src/night.ts",
+    "review": "node src/review.ts"
   }
 }
