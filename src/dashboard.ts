@@ -114,6 +114,12 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css']],
 ]);
 const port = Number(process.env.PORT || 4317);
+function sameOrigin(origin: string | undefined, host: string | undefined) {
+  if (!origin) return true;
+  if (!URL.canParse(origin)) return false;
+  const url = new URL(origin);
+  return url.protocol === 'http:' && url.host === host && url.origin === origin;
+}
 const server = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader(
@@ -145,8 +151,7 @@ const server = createServer(async (req, res) => {
     if (
       req.method !== 'POST' ||
       req.headers['x-nightmare'] !== '1' ||
-      (req.headers.origin &&
-        req.headers.origin !== 'http://' + req.headers.host)
+      !sameOrigin(req.headers.origin, req.headers.host)
     )
       return json(403, { error: 'Unsupported request' });
     if (url === '/start') {

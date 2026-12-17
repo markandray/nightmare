@@ -61,13 +61,13 @@
       </section>
       <section class="card activity">
         <div class="head"><h2><svg><use href="#pulse"/></svg>Live activity</h2><span id="total"></span></div>
-        <ol id="feed" tabindex="0" aria-label="Run events, newest first"></ol>
+        <ol id="feed" aria-label="Run events, newest first"></ol>
       </section>
     </div>
   </main>
   <template id="panel">
     <article>
-      <div class="head"><h3></h3><span class="badge"></span></div>
+      <div class="head"><h3>Replay result</h3><span class="badge"></span></div>
       <div class="metric"><b>—</b><span>orders created</span></div>
       <div class="tiles"></div>
       <div class="stock"><span>Inventory remaining</span><strong></strong></div>
@@ -75,7 +75,7 @@
     </article>
   </template>
   <dialog aria-labelledby="title">
-    <div class="head"><h2 id="title"></h2><form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form></div>
+    <div class="head"><h2 id="title">Shift details</h2><form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form></div>
     <div id="content"></div>
   </dialog>
 </body>
