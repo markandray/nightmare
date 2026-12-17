@@ -15,6 +15,7 @@
     "test": "node --test test/*.ts",
     "shift": "node src/shift.ts",
     "night": "node src/night.ts",
-    "review": "node src/review.ts"
+    "review": "node src/review.ts",
+    "dashboard": "node src/dashboard.ts"
   }
 }

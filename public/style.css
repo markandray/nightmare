@@ -1,0 +1,170 @@
+:root {
+  color-scheme: dark;
+  --ink: #090b13; --card: #10131f; --line: #272b3b; --soft: #191d2c;
+  --text: #f1f2fa; --muted: #a2a9c0; --dim: #818ba6;
+  --violet: #bba7ff; --mint: #60e3b5; --coral: #ff897f;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--text); background: var(--ink);
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, ol, p { margin: 0 }
+body { min-height: 100vh; background: radial-gradient(ellipse at 22% 0, #7664d00c, transparent 54%) }
+[hidden], .symbols, p:empty { display: none }
+.wrap { width: min(92%, 1340px); margin: auto }
+svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round }
+button, select, input { font: inherit; color: inherit; cursor: pointer }
+button, .picker { border: 1px solid var(--line); background: var(--soft); border-radius: 9px; min-height: 39px; font-weight: 550; transition: background .15s, border-color .15s }
+button, nav, nav strong, .toolbar, .actions, .picker, .head, h2, .badge, .stock, .deliveries, .transport, .metric, .deliveries label, #connection { display: flex; align-items: center; gap: 9px }
+button { justify-content: center; padding: 0 10px; white-space: nowrap }
+button:hover:not(:disabled), .picker:hover { background: #24293b; border-color: #42475e }
+:disabled { cursor: not-allowed; opacity: .5 }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px }
+.primary { background: var(--violet); color: #19132d; padding: 0 19px; font-weight: 650; border-color: #cfbfff; box-shadow: 0 2px 12px #8061ee18 }
+.primary:hover:not(:disabled) { background: #d0c2ff; border-color: #e1d7ff }
+.primary svg { width: 16px }
+header { border-bottom: 1px solid #212435; background: #0c0e18 }
+nav { height: 68px; gap: 20px }
+nav strong { font-size: 19px; letter-spacing: -.65px }
+.logo { width: 34px; height: 34px; color: var(--violet) }
+.crumb { color: #c5cade; font-weight: 500 }
+.crumb::before { content: '/'; color: #555d76; margin-right: 20px }
+nav button { background: transparent; border-color: transparent; color: #bcc2d5; font-size: 13px; padding: 0 7px }
+#openHistory { margin-left: auto }
+#connection { border-left: 1px solid var(--line); padding-left: 24px; font-size: 12px; color: var(--tone, var(--muted)) }
+#connection::before, #status::before, .phase::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none }
+#connection::before { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 9%, transparent), 0 0 12px currentColor }
+main { padding: 34px 0 48px }
+h1 { font-size: clamp(27px, 2.5vw, 35px); letter-spacing: -.045em; line-height: 1.3; font-weight: 640 }
+.toolbar { gap: 16px; flex-wrap: wrap }
+.actions { margin-left: auto; gap: 12px; min-width: 0 }
+.picker { position: relative; min-width: 0; background: #131623; font-size: 13px }
+.picker svg { position: absolute; right: 12px; pointer-events: none; color: var(--muted); width: 15px }
+.picker svg:first-child { left: 13px; width: 17px; color: var(--violet) }
+select { border: none; border-radius: inherit; appearance: none; padding: 0 34px 0 13px; height: 38px; background: transparent; text-overflow: ellipsis; min-width: 0; width: 100% }
+option { background: var(--card) }
+#run { padding-left: 40px; font: 13px var(--mono); width: clamp(190px, 20vw, 300px) }
+.badge, .tag { width: fit-content; font-size: 12px; font-weight: 550; padding: 3px 10px; border-radius: 50px; gap: 6px; color: var(--tone, var(--muted)); background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 15%, transparent) }
+.badge svg { width: 14px; height: 14px; stroke-width: 2.3 }
+.good { --tone: var(--mint) }
+.bad { --tone: var(--coral) }
+.active { --tone: var(--violet) }
+.card, dialog { border: 1px solid var(--line); background: var(--card); border-radius: 16px; box-shadow: 0 8px 30px #00000012 }
+ol { padding: 0; list-style: none }
+#workflow { display: flex; align-items: center; margin: 26px 0 20px; padding: 22px 30px; gap: 18px }
+#workflow li { display: flex; align-items: center; gap: 12px; font-weight: 570 }
+#workflow li:not(:last-child) { flex: 1 }
+#workflow li:not(:last-child)::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--tone, #454960), #393e53); opacity: .55; margin-left: 6px }
+.icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; flex: none; color: var(--tone, var(--dim)); background: color-mix(in srgb, currentColor 8%, var(--card)); border: 1px solid color-mix(in srgb, currentColor 17%, transparent) }
+.icon svg { width: 21px; height: 21px }
+.phase { font-size: 12px; display: flex; align-items: center; gap: 6px; color: var(--tone, var(--dim)); font-weight: 450; margin-top: 2px }
+.active .phase::before { animation: blink 1s alternate infinite }
+@keyframes blink { to { opacity: .25 } }
+.layout { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(320px, 1fr); gap: 20px }
+.replay { padding: 24px 26px; min-width: 0 }
+.head, .stock { justify-content: space-between }
+h2 { font-size: 19px; font-weight: 600; letter-spacing: -.025em; gap: 10px }
+h2 svg { color: var(--violet); width: 22px; height: 22px }
+.tag { font: 12px var(--mono); border-radius: 6px; padding: 5px 9px }
+.intro, #total, #step { font-size: 13px; color: var(--muted) }
+.intro { margin: 6px 0 22px }
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+article { --accent: var(--coral); min-width: 0; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--card)); border-radius: 13px; padding: 20px; background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 8%, var(--card)), #0e111c 95%) }
+article + article { --accent: var(--mint) }
+h3 { font-size: 16px; font-weight: 600; letter-spacing: -.02em }
+.metric { margin: 16px 0; align-items: baseline; color: #bdc3d5; font-size: 13px }
+.metric b { font-size: 54px; line-height: 1.05; font-weight: 560; color: var(--accent); letter-spacing: -.05em }
+.tiles, .meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px }
+.tiles { max-height: 96px; overflow: auto }
+.tiles span { display: grid; place-items: center; height: 43px; border: 1px dashed #ffffff20; border-radius: 7px; background: #05071135 }
+.tiles .filled { border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); animation: arrive .32s ease-out both }
+.tiles svg { width: 23px; height: 23px; stroke-width: 1.55 }
+@keyframes arrive { from { opacity: 0; transform: translateY(5px) scale(.85) } }
+.stock { margin: 20px 0 9px; color: #c1c6d9; font-size: 13px }
+.stock strong { color: var(--text); font: 600 13px var(--mono) }
+.meter { grid-template-columns: repeat(10, 1fr); gap: 4px }
+.meter span { height: 8px; border-radius: 2px; background: #ffffff15; transition: background .22s }
+.meter .filled { background: var(--accent) }
+.deliveries { margin: 24px 0; font: 12px var(--mono); color: var(--muted); gap: 12px }
+.deliveries label { font: 550 14px system-ui; color: var(--text); margin-right: 10px }
+output { padding: 2px 8px; background: #bba7ff16; color: var(--violet); border-radius: 6px; font: 600 14px/1.5 var(--mono) }
+input { margin: 0; flex: 1; min-width: 0; accent-color: var(--violet); appearance: none; height: 5px; border-radius: 10px; background: linear-gradient(to right, var(--violet) var(--fill), #34394e var(--fill)) }
+input::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #c4afff; box-shadow: 0 0 0 4px #bba7ff20 }
+.transport { border-top: 1px solid var(--line); padding-top: 19px }
+#replay { min-width: 120px }
+#step { margin-left: 6px; font-variant-numeric: tabular-nums }
+.transport .picker { margin-left: auto }
+.activity { display: flex; flex-direction: column; overflow: hidden }
+.activity .head, dialog .head { padding: 23px; border-bottom: 1px solid var(--line) }
+#feed { height: 0; flex: 1; overflow: auto; padding: 9px 22px; scrollbar-width: thin; scrollbar-color: #35394d transparent }
+#feed li { display: flex; gap: 12px; align-items: center; min-height: 58px; position: relative; font-size: 13px; overflow-wrap: anywhere }
+#feed li:not(:last-child)::before { position: absolute; content: ''; left: 15px; top: 50%; height: 100%; width: 1px; background: #313649 }
+#feed .icon { width: 31px; height: 31px; border-radius: 50%; z-index: 1 }
+#feed svg { width: 16px; height: 16px }
+time { margin-left: auto; font: 12px var(--mono); color: var(--dim) }
+.empty { margin: 38px 0; text-align: center; color: var(--muted) }
+dialog { width: min(600px, 92%); padding: 0; color: var(--text); max-height: 80vh }
+dialog::backdrop { background: #03040bb0; backdrop-filter: blur(5px) }
+#content { padding: 22px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7 }
+#content button { width: 100%; justify-content: space-between; white-space: normal; text-align: left; padding: 12px; margin-bottom: 8px }
+@media (max-width: 1040px) {
+  .layout { grid-template-columns: 1fr }
+  #feed { flex: none; height: auto; max-height: 400px }
+  #workflow { padding: 18px; gap: 10px }
+  #workflow li { gap: 8px }
+  nav { gap: 10px }
+}
+@media (max-width: 800px) {
+  .crumb { display: none }
+  .actions { width: 100% }
+  .actions .picker { flex: 1 }
+  #run { width: 100% }
+  #workflow { display: grid; grid-template-columns: repeat(5, 1fr); padding: 16px 4px; gap: 0 }
+  #workflow li { flex-direction: column; text-align: center; position: relative; font-size: 12px }
+  #workflow li:not(:last-child)::after { position: absolute; width: calc(100% - 50px); left: calc(50% + 20px); top: 20px }
+  .phase { justify-content: center; font-size: 11px }
+  .phase::before { display: none }
+}
+@media (max-width: 600px) {
+  nav { height: auto; padding: 12px 0 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px }
+  #connection { margin-left: auto; border: 0; padding: 0 }
+  nav button { order: 1; flex: 1 }
+  #openHistory { margin-left: 0 }
+  main { padding-top: 22px }
+  .primary { padding: 0 12px }
+  .replay, .activity .head { padding: 16px }
+  #workflow { margin: 18px 0 14px }
+  #workflow li { font-size: 10px }
+  .phase { font-size: 10px }
+  .panels { gap: 8px }
+  article { padding: 11px }
+  article .head, .stock, .metric { align-items: start; flex-direction: column; gap: 4px }
+  .metric { font-size: 12px; margin: 10px 0 }
+  .metric b { font-size: 40px }
+  .tiles, .meter { gap: 3px }
+  .tiles span { height: 29px; border-radius: 4px }
+  .tiles svg { width: 15px; height: 15px }
+  .stock { font-size: 11px }
+  .deliveries { gap: 7px }
+  .deliveries label { margin: 0 }
+  .transport { flex-wrap: wrap; gap: 6px }
+  #step { order: 1; width: 100%; margin: 5px 0 0 }
+  #replay { min-width: 0 }
+  #feed { padding: 6px 14px }
+}
+@media (max-width: 420px) {
+  #workflow { margin-inline: -2%; overflow-x: auto; grid-template-columns: repeat(5, minmax(61px, 1fr)) }
+  .wrap { width: 94% }
+  .replay { padding: 12px }
+  h2 { font-size: 17px }
+  .badge { padding: 2px 7px; font-size: 11px }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important } }
+#notice, #message { margin-top: 14px; font-size: 13px; color: var(--tone, var(--muted)); overflow-wrap: anywhere }
+@media (min-width: 1041px) {
+  .activity { contain: size; min-height: 0 }
+  #feed { min-height: 0 }
+}
+#content details { padding-top: 16px; border-top: 1px solid var(--line); margin-top: 18px }
+#content summary { cursor: pointer; color: var(--violet); font-weight: 600 }
+#content p { margin: 8px 0 }

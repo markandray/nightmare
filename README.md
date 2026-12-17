@@ -40,3 +40,14 @@ The host compares orders and stock across 14 scenarios. Candidate code runs in a
 Read `runs/crew/first/morning.md`, `activity.jsonl`, `diagnosis.txt` and `verification.json`. Restart with the same ID and unchanged checkout to resume. Use one process per ID. Completed steps and saved model replies are reused. A call interrupted before persistence can run again. Use a fresh ID after changing source.
 
 The reviewed sample in `examples/payment-candidate.ts` came from live01. To check a reviewed candidate, include its exact bytes at that path in a review branch, then run `npm run review -- live01 FULL_COMMIT_SHA` using the public GitHub API. This records the SonarCloud check for the matching commit in sonar.json. Missing or failed checks block review. A commit check does not prove production correctness. The sample only models serial, in-memory payments.
+
+## Mission Control
+
+With Docker running, Tirion authenticated and the Node 24 Alpine image pulled, use `npm run dashboard` and open http://127.0.0.1:4317. The server listens only on this computer. Stop it with Ctrl+C after active work completes.
+
+- **Start shift** launches a real Omega crew with a new run ID. It uses the configured Tirion model allowance. One dashboard-started shift runs at a time.
+- **Live activity** reads timestamped events from `runs/crew` via server-sent events, including shifts started from the CLI.
+- **Failure replay** starts from saved observations. Replay reruns the original and verified candidate in isolated containers and animates the measured outcomes. Each frame represents a fresh cart receiving that many deliveries. Changing playback speed does not change the experiment.
+- **Run history** and **Morning report** read local artifacts. A successful local replay does not imply that a commit has passed SonarQube.
+
+Keep the dashboard local. It can run the configured model and Docker workloads. Run folders and credentials are not published.
