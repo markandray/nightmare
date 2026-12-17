@@ -1,0 +1,11 @@
+node_modules/
+runs/
+.env
+.env.*
+!.env.example
+.omega/
+.tirion/
+coverage/
+dist/
+*.log
+.DS_Store

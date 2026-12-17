@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "@future-agi/omega-core": "1.4.1",
+    "@future-agi/omega-memory": "1.4.1",
+    "@future-agi/omega-sdk": "1.4.1"
+  },
+  "name": "nightmare",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.ts",
+    "shift": "node src/shift.ts"
+  }
+}
