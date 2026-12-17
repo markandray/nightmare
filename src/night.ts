@@ -153,4 +153,4 @@ const ops = {
   },
 };
 await runCrew(dir, ops);
-console.log(read('morning.md'));
+console.log('Morning report saved.');

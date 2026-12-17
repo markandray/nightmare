@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -9,15 +8,18 @@ if (!/^[\w-]{1,64}$/.test(id ?? '') || !/^[a-f0-9]{40}$/.test(sha ?? '')) {
 }
 const dir = join('runs', 'crew', id);
 const verified = JSON.parse(readFileSync(join(dir, 'verification.json'), 'utf8'));
-function github(route: string) {
-  return JSON.parse(execFileSync('gh', ['api', 'repos/markandray/nightmare/' + route], {
-    encoding: 'utf8', timeout: 30000,
-  }));
+async function github(route: string) {
+  const response = await fetch('https://api.github.com/repos/markandray/nightmare/' + route, {
+    headers: { Accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) throw Error(`GitHub API returned HTTP ${response.status}`);
+  return response.json();
 }
-const file = github('contents/examples/payment-candidate.ts?ref=' + sha);
+const file = await github('contents/examples/payment-candidate.ts?ref=' + sha);
 const digest = createHash('sha256').update(Buffer.from(file.content, 'base64')).digest('hex');
 if (!verified.passed || digest !== verified.sha256) throw Error('No matching verified candidate');
-const checks = github('commits/' + sha + '/check-runs').check_runs;
+const { check_runs: checks } = await github('commits/' + sha + '/check-runs');
 const sonar = checks.find((check: {name:string,app:{slug:string}}) =>
   check.app.slug === 'sonarqubecloud' && check.name === 'SonarCloud Code Analysis');
 const evidence = { sha, digest, status: sonar?.conclusion ?? 'pending', url: sonar?.html_url };
