@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { revision } from './revision.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -74,11 +74,6 @@ function number(
   if (!Number.isSafeInteger(n) || n < min || n > max)
     throw Error('Expected an integer between ' + min + ' and ' + max);
   return n;
-}
-function revision() {
-  return execFileSync('git', ['rev-parse', 'HEAD'], {
-    encoding: 'utf8',
-  }).trim();
 }
 function load(): State {
   if (existsSync(file)) {

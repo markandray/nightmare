@@ -64,7 +64,7 @@ The Tirion repair from recovery01 is saved in `examples/recovery-candidate.ts`. 
 
 ### Investigate a seeded workload
 
-From a Git checkout with Docker ready, run `npm run investigate -- probe01 recovery 421 0`. This starts one immediate Omega investigation. Use a fresh ID, a scenario (duplicate, stock or recovery), a 32-bit unsigned decimal seed and an optional Tirion budget (0 by default, 1 for one repair). Public GitHub and SonarQube Cloud reads are required for review readiness. A blocked review returns a nonzero exit code even if Docker passes.
+From a Git checkout on macOS or Linux with Docker ready and Git at `/usr/bin/git`, run `npm run investigate -- recovery 421 0`. This starts one immediate Omega investigation with a generated ID. Supply a scenario (duplicate, stock or recovery), a 32-bit unsigned decimal seed and an optional Tirion budget (0 by default, 1 for one repair). Public GitHub and SonarQube Cloud reads are required for review readiness. A blocked review returns a nonzero exit code even if Docker passes.
 
 1. Omega persists 64 reproducible traces per batch. The generator varies retry bursts, interleaving, inventory boundaries, interruption positions and case-sensitive or Unicode IDs. Each trace has a SHA-256 key covering the scenario, ordered IDs and interruptions. Different keys can still exercise equivalent behavior.
 2. The host computes expected cart state independently. The faulty control and candidate face 48 discovery traces alongside the fixed regression suite. Docker observations include expected and actual states. The final candidate must pass the discovery checks and a separate Docker run with the regression suite and 16 unseen holdouts. A holdout failure blocks the candidate for follow-up.
@@ -72,7 +72,7 @@ From a Git checkout with Docker ready, run `npm run investigate -- probe01 recov
 4. An observed candidate failure or a matching candidate finding can trigger one bounded Tirion repair. The prompt contains up to three scoped findings and one short failing case. Unrelated findings block readiness and stay in the report for human review. Missing observations or an API outage alone never trigger a model request.
 5. Local verification and review readiness are separate. Readiness requires a matching gate of OK, zero open issues and exact candidate bytes. A changed repair remains local and blocked until its exact bytes are reviewed on a new analyzed commit. Run a fresh investigation against that commit. This workflow has no push, merge or branch protection permissions built into it.
 
-Inspect `runs/crew/probe01/`. The workload, control, checks-1, optional checks-2, verification and quality JSON files preserve the inputs, observations and point-in-time review. Replay a standalone batch by using a new ID with the same seed, scenario, code and candidate. For a scheduled batch the saved workload is authoritative because earlier keys are excluded. Model replies and remote checks may change. The dashboard's animated replay covers the fixed suite.
+Inspect the printed `runs/crew/probe-<UUID>/` directory. The workload, control, checks-1, optional checks-2, verification and quality JSON files preserve the inputs, observations and point-in-time review. Replay a standalone batch by using the same seed, scenario, code and candidate. For a scheduled batch the saved workload is authoritative because earlier keys are excluded. Model replies and remote checks may change. The dashboard's animated replay covers the fixed suite.
 
 ### Overnight scheduler
 

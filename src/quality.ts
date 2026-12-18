@@ -257,7 +257,11 @@ export async function inspectGate(
       return finish('GitHub candidate bytes do not match the candidate hash');
     }
     if (result.gate !== 'OK') {
-      return finish(`SonarCloud quality gate: ${result.gate}`);
+      return finish(
+        issues.length
+          ? `SonarCloud quality gate: ${result.gate}`
+          : `SonarCloud quality gate: ${result.gate}. No indexed findings returned. Check gate conditions and recheck after indexing.`,
+      );
     }
     if (issues.length > 0) {
       return finish(`${issues.length} open SonarCloud issue(s)`);

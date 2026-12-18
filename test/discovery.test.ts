@@ -203,3 +203,14 @@ test(
     }
   },
 );
+
+test('investigation CLI rejects the old caller-supplied path before creating a run', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const cli = spawnSync(
+    process.execPath,
+    ['src/investigate.ts', '../probe', 'stock', '1', '0'],
+    { encoding: 'utf8' },
+  );
+  assert.match(cli.stderr, /Usage: npm run investigate/);
+  assert.notEqual(cli.status, 0);
+});

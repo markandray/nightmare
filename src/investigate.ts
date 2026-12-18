@@ -1,11 +1,10 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { revision, newInvestigation } from './revision.ts';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { watch, save } from './watch.ts';
 
-const [, , id, scenario, input, limit = '0', ...extra] = process.argv;
+const [, , scenario, input, limit = '0', ...extra] = process.argv;
 if (
-  !/^[\w-]{1,48}$/.test(id ?? '') ||
   !['duplicate', 'stock', 'recovery'].includes(scenario) ||
   !/^\d{1,10}$/.test(input ?? '') ||
   Number(input) > 0xffffffff ||
@@ -13,14 +12,10 @@ if (
   extra.length
 )
   throw Error(
-    'Usage: npm run investigate -- ID duplicate|stock|recovery SEED [0|1]',
+    'Usage: npm run investigate -- duplicate|stock|recovery SEED [0|1]',
   );
-const dir = join('runs', 'crew', id);
-mkdirSync('runs/crew', { recursive: true });
-mkdirSync(dir);
-const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
-  encoding: 'utf8',
-}).trim();
+const sha = revision();
+const dir = newInvestigation();
 const result = await watch(
   dir,
   scenario,
