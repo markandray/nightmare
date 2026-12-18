@@ -113,9 +113,14 @@ export async function verify(
   candidate: string,
   scenario: Scenario = 'duplicate',
   traces: Trace[] = [],
+  includeFixed = true,
 ) {
   const scenarios = [
-    ...(scenario === 'recovery' ? recoveryCases : standardCases(scenario)),
+    ...(includeFixed
+      ? scenario === 'recovery'
+        ? recoveryCases
+        : standardCases(scenario)
+      : []),
     ...traces,
   ];
   const recovery = scenario === 'recovery';

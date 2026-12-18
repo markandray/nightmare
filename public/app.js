@@ -359,11 +359,12 @@ function showSchedule() {
   bar.max = row.total;
   bar.value = row.completed;
   $('#counts').textContent = [
-    row.completed + ' of ' + row.total + ' slots completed',
+    row.adaptive ? row.completed + ' batches · limit ' + row.total : row.completed + ' of ' + row.total + ' slots completed',
     row.passed + ' passed', (row.completed - row.passed) + ' failed',
-    row.skipped + ' skipped', row.used + ' / ' + row.limit + ' Tirion requests reserved',
+    row.adaptive ? row.blocked + ' not ready for review' : row.skipped + ' skipped', row.used + ' / ' + row.limit + ' Tirion requests reserved',
   ].join(' · ');
   const timing = [row.finished ? 'Closed' : row.remainingMs ? Math.ceil(row.remainingMs / 1000) + 's left in window' : 'Window expired'];
+  if (row.reason) timing.push(row.reason);
   if (row.pending) timing.push('Pending ' + row.pending);
   if (row.nextDue != null) timing.push('Next due ' + new Date(row.nextDue).toLocaleString());
   timing.push((row.activeMs / 1000).toFixed(1) + 's in completed slots');

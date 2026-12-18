@@ -13,6 +13,8 @@ import { experiment, inspect, seed, verify, type Scenario } from './lab.ts';
 import { discover, type Trace } from './discovery.ts';
 import { inspectGate } from './quality.ts';
 import { planRepair, readiness } from './decision.ts';
+import { selectBatch } from './adaptive.ts';
+import { minimize, neighbors } from './shrink.ts';
 import { requestModel } from './tirion.ts';
 
 export function save(file: string, text: string) {
@@ -28,6 +30,10 @@ export type Investigation = {
   seen: Set<string>;
   sha: string;
   gate?: typeof inspectGate;
+  covered?: Set<string>;
+  focus?: Trace;
+  canReduce?: () => boolean;
+  trial?: boolean;
 };
 
 // Omega still checkpoints each stage. Routine decisions use local evidence.
@@ -70,15 +76,67 @@ export async function watch(
       throw Error('Resume requires the same seed and revision');
   }
   const file = samples[scenario] + '-candidate.ts';
+  function generate(config: Investigation) {
+    const { seed, seen, covered, focus } = config;
+    if (!covered) return discover(scenario, seed, seen);
+    const batch = selectBatch(scenario, seed, seen, covered, focus);
+    if (focus) {
+      const keys = new Set(batch.map((t) => t.key));
+      const related = neighbors(scenario, focus).filter(
+        (t) => !seen.has(t.key) && !keys.has(t.key),
+      );
+      const additions = [focus, ...related].filter((t) => !keys.has(t.key));
+      batch.splice(48 - additions.length, additions.length, ...additions);
+    }
+    return batch;
+  }
   const suite = (holdout = false): Trace[] => {
     if (!investigation) return [];
     const batch = json('workload');
     return holdout ? batch.traces.slice(48) : batch.traces.slice(0, 48);
   };
   async function probe(code: string, holdout = false) {
+    event('docker');
     const checks = await verify(code, scenario, suite(holdout));
     if (!checks.cases.length) throw Error('Docker verification unavailable');
     return checks;
+  }
+  async function reduce(candidate: string, failure: Trace | undefined) {
+    if (!failure?.key || !investigation?.covered) return failure;
+    const input: Trace = json('workload').traces.find(
+      (t: Trace) => t.key === failure.key,
+    );
+    if (!input) return failure;
+    let round = 0;
+    const result = await stage('reduction', async () => {
+      const evidence: unknown[] = [];
+      const reduced = await minimize(
+        scenario,
+        input,
+        async (batch) => {
+          const checks = await stage('shrink-' + ++round, async () => {
+            event('docker');
+            const observed = await verify(candidate, scenario, batch, false);
+            if (!observed.cases.length)
+              throw Error('No reduction observations');
+            return observed;
+          });
+          const failed = checks.cases.filter(
+            (c: { passed: boolean }) => !c.passed,
+          );
+          evidence.push(...failed);
+          return new Set<string>(failed.map((c: Trace) => c.key));
+        },
+        investigation.canReduce ?? (() => true),
+      );
+      return {
+        ...reduced,
+        observed:
+          evidence.find((item: any) => item.key === reduced.minimal.key) ??
+          failure,
+      };
+    });
+    return result.observed;
   }
   async function repair() {
     const control = await stage('control', () => probe(source));
@@ -104,7 +162,7 @@ export async function watch(
       .sort((a: Trace, b: Trace) => a.ids.length - b.ids.length)[0];
     const plan = planRepair(
       gate,
-      failure,
+      await reduce(candidate, failure),
       scenario,
       inspect(scenario).invariant,
       candidate,
@@ -133,7 +191,19 @@ export async function watch(
         );
       }
       candidate = read('attempt-2.ts');
-      checks = await stage('checks-2', () => probe(candidate));
+      checks = await stage('checks-2', async () => {
+        const reduction =
+          existsSync(path('reduction.json')) && json('reduction');
+        if (!reduction || reduction.minimal.key === reduction.original.key)
+          return probe(candidate);
+        event('docker');
+        const result = await verify(candidate, scenario, [
+          ...suite(),
+          reduction.minimal,
+        ]);
+        if (!result.cases.length) throw Error('Repair check unavailable');
+        return result;
+      });
       event('candidate', { attempt: 2, passed: checks.passed });
     }
     return record(candidate, checks.passed);
@@ -203,11 +273,9 @@ export async function watch(
               seed: investigation.seed,
               sha: investigation.sha,
               scenario,
-              traces: discover(
-                scenario,
-                investigation.seed,
-                investigation.seen,
-              ),
+              focus: investigation.focus?.key,
+              trial: investigation.trial,
+              traces: generate(investigation),
             }));
           }
           const result = experiment(plan, scenario);

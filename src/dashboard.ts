@@ -1,5 +1,6 @@
 import { createServer, type ServerResponse } from 'node:http';
-import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { recentRuns } from "./recent.ts";
+import { statSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -28,7 +29,7 @@ function schedules() {
         // The first report may still be pending.
       }
       return [{ id, start: s.start, finished: s.finished, pending: s.pending?.run,
-        used: s.used, limit: s.limit, report, ...summary }];
+        adaptive: Boolean(s.batches), reason: s.reason, blocked: s.rows.filter((r: {ready?: boolean}) => r.ready === false).length, used: s.used, limit: s.limit, report, ...summary }];
     } catch {
       return [];
     }
@@ -61,15 +62,22 @@ function scenarioFor(id: string): Scenario {
   return 'duplicate';
 }
 function snapshot() {
-  return readdirSync(root, { withFileTypes: true })
+  const entries = readdirSync(root, { withFileTypes: true })
     .filter((d) => d.isDirectory() && valid(d.name))
-    .map(({ name: id }) => {
+    .map(({name}) => ({name, mtimeMs: statSync(join(root,name), {throwIfNoEntry:false})?.mtimeMs ?? 0}));
+  return recentRuns(entries).map((id) => {
       const get = (file: string) => parse(read(id, file + '.json'));
       const events = read(id, 'activity.jsonl')
         .split('\n')
         .map(parse)
         .filter(Boolean);
       const error = read(id, 'failure.txt');
+      const verification = get('verification');
+      const control = get('control');
+      for (const result of [control, verification?.checks]) {
+        if (Array.isArray(result?.cases))
+          result.cases = result.cases.filter((c: {name:string}) => c.name?.startsWith('repeat '));
+      }
       const status = get('final')
         ? 'completed'
         : error
@@ -84,8 +92,8 @@ function snapshot() {
         status,
         events,
         experiment: get('experiment'),
-        verification: get('verification'),
-        control: get('control'),
+        verification,
+        control,
         report: read(id, 'morning.md'),
         diagnosis: read(id, 'diagnosis.txt'),
         sonar: get('sonar'),

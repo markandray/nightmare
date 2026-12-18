@@ -1,3 +1,17 @@
+import { choose } from './adaptive.ts';
+import { History } from './history.ts';
+import { morning, type Summary } from './morning.ts';
+import { inspectGate } from './quality.ts';
+const history = new History();
+const gates = new Map<string, Awaited<ReturnType<typeof inspectGate>>>();
+const cachedGate: typeof inspectGate = async (sha, file, hash) => {
+  const key = sha + file + hash;
+  const old = gates.get(key);
+  if (old && Date.now() - Date.parse(old.checkedAt) < 600000) return old;
+  const result = await inspectGate(sha, file, hash);
+  if (result.gate !== 'UNKNOWN') gates.set(key, result);
+  return result;
+};
 import { revision } from './revision.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -17,6 +31,8 @@ const {
   allowPositionals: true,
   options: {
     duration: { type: 'string' },
+    trial: { type: 'boolean' },
+    batches: { type: 'string' },
     interval: { type: 'string' },
     calls: { type: 'string' },
     seed: { type: 'string' },
@@ -38,16 +54,21 @@ type Slot = {
   started: number;
   count: number;
 };
-type Row = Slot & {
-  generated?: number;
-  ready?: boolean;
-  ended: number;
-  passed: boolean;
-  checks: number;
-  decision: string;
-  sha256?: string;
-};
+type Row = Slot &
+  Summary & {
+    generated?: number;
+    ready?: boolean;
+    ended: number;
+    passed: boolean;
+    checks: number;
+    decision: string;
+    sha256?: string;
+  };
 type State = {
+  batches?: number;
+  trial?: boolean;
+  reason?: string;
+  unknownMs?: number;
   seed?: number;
   sha?: string;
   reserved?: string[];
@@ -84,6 +105,14 @@ function load(): State {
     return JSON.parse(readFileSync(file, 'utf8'));
   }
   const start = Date.now();
+  if (
+    values.trial &&
+    (values.interval ||
+      values.calls !== '1' ||
+      !values.duration ||
+      Number(values.duration) > 180)
+  )
+    throw Error('Trial requires --duration 1..180 --calls 1 without interval');
   return {
     seed: number(
       values.seed,
@@ -93,6 +122,16 @@ function load(): State {
     ),
     sha: revision(),
     reserved: [],
+    batches:
+      values.interval === undefined
+        ? number(
+            values.batches,
+            values.trial ? 2 : 5400,
+            1,
+            values.trial ? 3 : 6000,
+          )
+        : undefined,
+    trial: values.trial,
     start,
     end: start + 1000 * number(values.duration, 21600, 1, 86400),
     interval: 1000 * number(values.interval, 900, 5, 86400),
@@ -103,6 +142,8 @@ function load(): State {
 }
 function checkpoint(state: State) {
   save(file, JSON.stringify(state, null, 2));
+  if (state.batches)
+    return save(join(root, 'morning.md'), morning(id, state, Date.now()));
   const { passed, total, skipped, activeMs } = summarize(state, Date.now());
   const report = [
     '# Nightmare · ' + id,
@@ -172,8 +213,12 @@ function reserve(state: State, key: string) {
   checkpoint(state);
   return true;
 }
-function slot(index: number, due: number, sequence: number): Slot {
-  const scenario = scenarios[sequence % 3];
+function slot(
+  index: number,
+  due: number,
+  sequence: number,
+  scenario = scenarios[sequence % 3],
+): Slot {
   const min = scenario === 'stock' ? 4 : 2;
   return {
     index,
@@ -206,18 +251,30 @@ async function execute(state: State, item: Slot) {
       createHash('sha256').update(cached).digest('hex') !== previous?.sha256
     )
       throw Error('Prior candidate changed');
+    const trial =
+      state.trial && item.index === 0
+        ? readFileSync('examples/payment-candidate.ts', 'utf8').replace(
+            'if (cart.orders.includes',
+            'if (cart.orders.length < 4 && cart.orders.includes',
+          )
+        : undefined;
     const result = await watch(
       dir,
       item.scenario,
       item.count,
       (key) => reserve(state, key),
-      cached,
+      trial ?? cached,
       undefined,
       state.seed === undefined || !state.sha
         ? undefined
         : {
             seed: (state.seed + item.index) >>> 0,
-            seen,
+            seen: state.batches ? history.seen : seen,
+            covered: state.batches ? history.covered : undefined,
+            focus: history.focus.get(item.scenario),
+            gate: cachedGate,
+            trial: Boolean(trial),
+            canReduce: () => Date.now() < state.end && !stop.signal.aborted,
             sha: state.sha,
           },
     );
@@ -247,18 +304,49 @@ async function schedule() {
   }
   if (state.sha && state.sha !== revision())
     throw Error('Resume on the same Git revision');
-  for (const row of state.rows) remember(row.run);
+  for (const row of state.rows) {
+    if (state.batches) history.observe(row.run, row.scenario);
+    else remember(row.run);
+  }
+  if (state.batches)
+    state.unknownMs =
+      (state.unknownMs ?? 0) +
+      Math.max(0, Date.now() - (state.rows.at(-1)?.ended ?? state.start));
   checkpoint(state);
   while (!stop.signal.aborted && Date.now() < state.end) {
+    if (
+      state.batches &&
+      state.rows.length >= 6 &&
+      state.rows.slice(-6).every((r) => r.passed && !r.novel && !r.failures)
+    ) {
+      state.reason = 'No new coverage in six investigations';
+      state.finished = Date.now();
+      break;
+    }
+    if (
+      state.batches &&
+      (state.rows.length >= state.batches ||
+        (state.rows.length >= 3 &&
+          state.rows.slice(-3).every((r) => r.decision === 'Execution failed')))
+    ) {
+      state.reason =
+        state.rows.length >= state.batches
+          ? 'Batch budget reached'
+          : 'Repeated execution failures';
+      state.finished = Date.now();
+      break;
+    }
     const next =
       state.pending ??
-      nextSlot(
-        state.start,
-        state.end,
-        state.interval,
-        Date.now(),
-        state.rows.at(-1)?.index ?? -1,
-      );
+      (state.batches
+        ? { index: state.rows.length, due: Date.now() }
+        : nextSlot(
+            state.start,
+            state.end,
+            state.interval,
+            Date.now(),
+            state.rows.at(-1)?.index ?? -1,
+          ));
     const wait = (next?.due ?? state.end) - Date.now();
     if (wait > 0) {
       await delay(wait, undefined, { signal: stop.signal }).catch((error) => {
@@ -268,14 +356,25 @@ async function schedule() {
     }
     if (!next) break;
     if (!state.pending) {
-      const item = slot(next.index, next.due, state.rows.length);
+      const item = slot(
+        next.index,
+        next.due,
+        state.rows.length,
+        state.batches ? choose(state.rows) : undefined,
+      );
       if (existsSync(join('runs', 'crew', item.run)))
         throw Error('Run ID already in use');
       state.pending = item;
       checkpoint(state);
     }
+    const tick = performance.now();
     const row = await execute(state, state.pending);
-    remember(row.run);
+    if (state.batches)
+      Object.assign(row, history.observe(row.run, row.scenario), {
+        activeMs: performance.now() - tick,
+        ended: Date.now(),
+      });
+    else remember(row.run);
     state.rows.push(row);
     delete state.pending;
     checkpoint(state);
@@ -287,7 +386,10 @@ async function schedule() {
       row.checks,
     );
   }
-  if (Date.now() >= state.end) state.finished = Date.now();
+  if (Date.now() >= state.end) {
+    state.finished = Date.now();
+    state.reason = 'Deadline reached';
+  }
   checkpoint(state);
   setOutcome(state);
 }

@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 
 export type Issue = {
@@ -60,6 +63,19 @@ export function prioritize(issues: Issue[]): Issue[] {
 }
 
 async function get(url: URL): Promise<unknown> {
+  if (process.env.NIGHTMARE_GH === '1' && url.origin === 'https://api.github.com') {
+    const cli = ['/usr/local/bin/gh', '/opt/homebrew/bin/gh', '/usr/bin/gh'].find(p => existsSync(p));
+    if (!cli) throw Error('GitHub CLI unavailable');
+    try {
+      const { stdout } = await promisify(execFile)(
+        cli, ['api', '--hostname', 'github.com', '--method', 'GET', url.pathname + url.search],
+        { timeout: TIMEOUT_MS, maxBuffer: 1024 * 1024 },
+      );
+      return JSON.parse(stdout);
+    } catch {
+      throw Error('GitHub CLI read failed. Check gh auth status and quota.');
+    }
+  }
   const response = await fetch(url, {
     method: 'GET',
     headers: { Accept: 'application/json' },
