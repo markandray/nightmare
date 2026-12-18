@@ -1,3 +1,4 @@
+import { exportEvidence } from './evidence.ts';
 import {
   stopReason,
   defaultBatches,
@@ -39,6 +40,7 @@ const {
   options: {
     duration: { type: 'string' },
     trial: { type: 'boolean' },
+    export: { type: 'boolean' },
     batches: { type: 'string' },
     interval: { type: 'string' },
     calls: { type: 'string' },
@@ -75,6 +77,7 @@ type Row = Slot &
 type State = {
   batches?: number;
   trial?: boolean;
+  export?: boolean;
   reason?: string;
   unknownMs?: number;
   seed?: number;
@@ -140,6 +143,7 @@ function load(): State {
           )
         : undefined,
     trial: values.trial,
+    export: values.export,
     start,
     end: start + 1000 * number(values.duration, defaultSeconds, 1, 86400),
     interval: 1000 * number(values.interval, 900, 5, 86400),
@@ -386,6 +390,8 @@ async function schedule() {
     state.reason = 'Deadline reached';
   }
   checkpoint(state);
+  if (state.export && state.finished && state.rows.length && !state.pending)
+    console.log(exportEvidence(id));
   setOutcome(state);
 }
 function setOutcome(state: State) {

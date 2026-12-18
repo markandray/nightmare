@@ -18,6 +18,7 @@
     "review": "node src/review.ts",
     "dashboard": "node src/dashboard.ts",
     "overnight": "node src/overnight.ts",
-    "investigate": "node src/investigate.ts"
+    "investigate": "node src/investigate.ts",
+    "evidence": "node src/export.ts"
   }
 }
