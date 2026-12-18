@@ -389,4 +389,4 @@ async function loadSchedules() {
     setTimeout(loadSchedules, 5000);
   }
 }
-loadSchedules();
+loadSchedules().catch(error => console.error("Schedule polling stopped", error));
