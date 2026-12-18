@@ -61,3 +61,15 @@ Select **Checkout recovery** and start one shift, or run `npm run night -- recov
 In Mission Control, reset the replay to see one pending reservation. On step two both carts have one order, but the broken cart has eight units left. The repair reuses the reservation and leaves nine. Later retries should leave both counts unchanged. The 17 checks include repeated interruptions and interleaved checkouts.
 
 The Tirion repair from recovery01 is saved in `examples/recovery-candidate.ts`. Run `NIGHTMARE_DOCKER_TEST=1 npm test` or replay a completed shift to verify without model calls. Use `npm run review -- recovery01 FULL_COMMIT_SHA` for the matching GitHub check.
+
+### Overnight scheduler
+
+Run `npm run overnight -- night01` with Docker ready and the computer awake. On macOS, `caffeinate -i npm run overnight -- night01` prevents idle sleep while the command runs. Keep the lid open. The scheduler starts immediately and uses a six-hour window, 15-minute intervals and at most two Tirion requests. It runs one Omega workflow at a time and rotates duplicate payments, stock overselling and checkout recovery. Each round increases the planned attempt count within the scenario limits. Missed time slots are skipped. An active verification can finish past the deadline.
+
+For a short local check without model requests, use `npm run overnight -- trial01 --duration 35 --interval 10 --calls 0`. Duration and interval are seconds. Allowed ranges are 1–86400, 5–86400 and 0–20 calls respectively. The limit covers scheduler requests, not exact tokens or separate manual shifts.
+
+Omega uses local planning, diagnosis and reporting for scheduled runs. Each slot replays the faulty control and the last passing repair (initially the example from Tirion) in Docker. Only a failing candidate with valid observations can trigger a new Tirion repair. Request reservations persist before dispatch, including failed attempts. Infrastructure failures are logged and the next slot can proceed. Repairs remain local.
+
+Ctrl+C pauses after the current slot. Resume with the same ID alone within the original window. The process does not restart itself after a reboot. Port 4318 on loopback prevents concurrent schedulers. Use a fresh ID for a new window. Mission Control lists each run under `overnight-ID-index`. Its Start shift button runs a separate live crew outside this budget.
+
+Read `runs/overnight/ID/morning.md` for the consolidated report and `state.json` for timestamps, hashes, request reservations and any pending slot. Each run links to its event log. A short trial does not establish six hours of autonomous operation.

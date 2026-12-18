@@ -16,6 +16,7 @@
     "shift": "node src/shift.ts",
     "night": "node src/night.ts",
     "review": "node src/review.ts",
-    "dashboard": "node src/dashboard.ts"
+    "dashboard": "node src/dashboard.ts",
+    "overnight": "node src/overnight.ts"
   }
 }
