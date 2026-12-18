@@ -33,6 +33,7 @@ test(
     assert.deepEqual((await data()).runs, []);
     const run = join(cwd, 'runs/crew/fixture');
     mkdirSync(run);
+    writeFileSync(join(run, 'scenario.txt'), 'stock');
     writeFileSync(
       join(run, 'activity.jsonl'),
       JSON.stringify({
@@ -41,7 +42,9 @@ test(
         time: new Date().toISOString(),
       }) + '\n',
     );
-    assert.equal((await data()).runs[0].events[0].role, 'planner');
+    const [snapshot] = (await data()).runs;
+    assert.equal(snapshot.events[0].role, 'planner');
+    assert.equal(snapshot.scenario, 'stock');
     await reader.cancel();
     const post = { method: 'POST', body: JSON.stringify({ id: 'fixture' }) };
     assert.equal((await fetch(base + '/start', post)).status, 403);
@@ -55,6 +58,11 @@ test(
       ).status,
       403,
     );
+    const invalid = await fetch(base + '/start', {
+      ...post,
+      headers: { ...headers, 'X-Scenario': 'unknown' },
+    });
+    assert.equal(invalid.status, 400);
     writeFileSync(
       join(run, 'verification.json'),
       '{"passed":true,"sha256":"wrong"}',

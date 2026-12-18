@@ -45,9 +45,11 @@ The reviewed sample in `examples/payment-candidate.ts` came from live01. To chec
 
 With Docker running, Tirion authenticated and the Node 24 Alpine image pulled, use `npm run dashboard` and open http://127.0.0.1:4317. The server listens only on this computer. Stop it with Ctrl+C after active work completes.
 
+- Choose **Duplicate payment** to retry a single payment or **Stock oversell** to send distinct checkouts to a cart with three units. The fourth checkout exposes the stock bug. Select a saved run to inspect its scenario independently of the next shift picker.
+- For the same stock experiment from a terminal, run `npm run night -- stock01 stock`. Use the same ID and scenario to resume. Older runs default to duplicate payments.
 - **Start shift** launches a real Omega crew with a new run ID. It uses the configured Tirion model allowance. One dashboard-started shift runs at a time.
 - **Live activity** reads timestamped events from `runs/crew` via server-sent events, including shifts started from the CLI.
-- **Failure replay** starts from saved observations. Replay reruns the original and verified candidate in isolated containers and animates the measured outcomes. Each frame represents a fresh cart receiving that many deliveries. Changing playback speed does not change the experiment.
+- **Failure replay** starts from saved observations. Replay reruns the original and verified candidate in isolated containers and animates the measured outcomes. Each frame represents a fresh cart receiving that many attempts. Changing playback speed does not change the experiment.
 - **Run history** and **Morning report** read local artifacts. A successful local replay does not imply that a commit has passed SonarQube.
 
 Keep the dashboard local. It can run the configured model and Docker workloads. Run folders and credentials are not published.

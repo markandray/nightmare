@@ -40,10 +40,10 @@ function describe(event) {
   const key = step.split('.')[0];
   const progress = (index, start, finish) => [index, saved ? finish : start, saved ? 'good' : 'active'];
   if (key === 'architecture') return progress(0, 'Inspecting MoonCart', 'Architecture mapped');
-  if (key === 'experiment') return progress(1, 'Running payment experiment', 'Experiment recorded');
+  if (key === 'experiment') return progress(1, 'Running checkout experiment', 'Experiment recorded');
   if (key === 'observed') {
     const baseline = result?.baseline;
-    return [1, baseline ? `${baseline.orders} orders from ${result.deliveries} deliveries` : 'Baseline observed', baseline?.passed === false ? 'bad' : 'active'];
+    return [1, baseline ? `${baseline.orders} orders from ${result.deliveries} attempts` : 'Baseline observed', baseline?.passed === false ? 'bad' : 'active'];
   }
   if (key === 'repair') return progress(2, 'Preparing repair', 'Repair attempt recorded');
   if (key === 'control') return progress(2, 'Testing original handler', 'Control results recorded');
@@ -55,7 +55,7 @@ function describe(event) {
     return progress(3, 'Verifying repair', 'Verification recorded');
   }
   if (key === 'tirion') {
-    if (role === 'planner') return [0, 'Planner · Choosing delivery count', 'active'];
+    if (role === 'planner') return [0, 'Planner · Choosing attempt count', 'active'];
     if (role === 'detective') return [1, 'Detective · Diagnosing failure', 'active'];
     if (role === 'reporter') return [4, 'Reporter · Drafting handoff', 'active'];
     return [2, role || 'Tirion working', 'active'];
@@ -132,7 +132,8 @@ function showPanel(panel, entry) {
   if (entry) badge.prepend(icon(entry.passed ? 'check' : 'alert'));
   panel.querySelector('b').textContent = orders?.length ?? '—';
   panel.querySelector('.metric span').textContent = orders?.length === 1 ? 'order created' : 'orders created';
-  panel.querySelector('.stock strong').textContent = `${inventory ?? '—'} / 10`;
+  const capacity = current()?.scenario === 'stock' ? 3 : 10;
+  panel.querySelector('.stock strong').textContent = `${inventory ?? '—'} / ${capacity}`;
   const tiles = panel.querySelector('.tiles');
   const slots = Math.max(10, orders?.length || 0);
   while (tiles.childElementCount > slots) tiles.lastChild.remove();
@@ -144,11 +145,19 @@ function showPanel(panel, entry) {
     if (filled && !tile.firstChild) tile.append(icon('box'));
     if (!filled) tile.replaceChildren();
   });
+  panel.querySelector('.meter').style.gridTemplateColumns = 'repeat(' + capacity + ', 1fr)';
+  panel.querySelectorAll('.meter span').forEach((bar, i) => { bar.hidden = i >= capacity; });
   panel.querySelectorAll('.meter span').forEach((bar, i) => bar.classList.toggle('filled', i < inventory));
 }
 
 function draw() {
   const run = current();
+  const stock = run?.scenario === 'stock';
+  $('.replay .tag').textContent = stock ? 'Stock oversell' : 'Duplicate payment';
+  $('.intro').textContent = stock
+    ? 'MoonCart has three units. Each checkout uses a different payment. The fourth and later orders should be rejected.'
+    : 'Replay the same payment across multiple deliveries. Only one order should be created.';
+  $('#unit').textContent = stock ? 'Checkouts' : 'Deliveries';
   const before = fresh?.before ?? run?.control?.cases;
   const after = fresh?.after ?? run?.verification?.checks?.cases;
   const n = step || target();
@@ -194,6 +203,7 @@ $('#toggle').onclick = () => {
 };
 async function post(path, data, signal) {
   const headers = { 'X-Nightmare': '1' };
+  if (path === '/start') headers['X-Scenario'] = $('#scenario').value;
   if (data) headers['Content-Type'] = 'application/json';
   const response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal });
   const result = await response.json().catch(() => null);
@@ -210,7 +220,7 @@ $('#replay').onclick = async () => {
     const data = await post('/replay', { id: selected }, controller.signal);
     if (request !== controller) return;
     for (let i = 1; i <= target(); i++) {
-      if (!repeat(data.before, i) || !repeat(data.after, i)) throw Error(`Missing results for delivery ${i}`);
+      if (!repeat(data.before, i) || !repeat(data.after, i)) throw Error(`Missing results for attempt ${i}`);
     }
     request = null;
     fresh = data;

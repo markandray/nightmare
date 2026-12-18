@@ -39,6 +39,7 @@
       <h1>Mission control</h1><span id="status" class="badge" hidden></span>
       <div class="actions">
         <label class="picker"><svg><use href="#layers"/></svg><select id="run" aria-label="Select run" disabled><option>Loading runs…</option></select><svg><use href="#down"/></svg></label>
+        <label class="picker"><select id="scenario" aria-label="Scenario for next shift" title="Scenario for next shift"><option value="duplicate">Duplicate payment</option><option value="stock">Stock oversell</option></select><svg><use href="#down"/></svg></label>
         <button id="start" class="primary" disabled><svg><use href="#play"/></svg><span>Start shift</span></button>
       </div>
     </div>
@@ -49,7 +50,7 @@
         <div class="head"><h2><svg><use href="#history"/></svg>Failure replay</h2><span class="tag">MoonCart</span></div>
         <p class="intro">Replay the same payment across multiple deliveries. Only one order should be created.</p>
         <div class="panels"></div>
-        <div class="deliveries"><label for="count">Deliveries <output for="count" id="amount">5</output></label><span>2</span><input type="range" id="count" min="2" max="10" value="5"><span>10</span></div>
+        <div class="deliveries"><label for="count"><span id="unit">Deliveries</span> <output for="count" id="amount">5</output></label><span>2</span><input type="range" id="count" min="2" max="10" value="5"><span>10</span></div>
         <div class="transport">
           <button id="replay" class="primary" disabled><svg><use href="#play"/></svg><span>Replay</span></button>
           <button id="toggle" aria-label="Pause" title="Pause" disabled><svg><use href="#pause"/></svg></button>

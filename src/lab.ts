@@ -3,22 +3,31 @@ import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual, promisify } from 'node:util';
 import { replay } from './experiment.ts';
 import { initialInventory } from './mooncart.ts';
+import * as stock from './mooncart-stock.ts';
 
-const invariant =
-  'Each distinct payment ID creates one order and removes one inventory item per cart. Retries change nothing.';
+export type Scenario = 'duplicate' | 'stock';
 
-export function seed(): string {
-  const source = readFileSync(
-    new URL('./mooncart.ts', import.meta.url),
-    'utf8',
-  );
+const fixtures = {
+  duplicate: {
+    file: 'mooncart.ts',
+    invariant: 'Each distinct payment ID creates one order and removes one inventory item per cart. Retries change nothing.',
+  },
+  stock: {
+    file: 'mooncart-stock.ts',
+    invariant: `Start with ${stock.initialInventory} units. Accept distinct checkout IDs in order while stock lasts. At zero inventory reject further checkouts without changing the cart.`,
+  },
+};
+
+export function seed(scenario: Scenario = 'duplicate'): string {
+  const source = readFileSync(new URL(fixtures[scenario].file, import.meta.url), 'utf8');
   return source.split('// Handwritten reference fixture:')[0].trimEnd() + '\n';
 }
 
-export function inspect() {
-  const source = seed();
+export function inspect(scenario: Scenario = 'duplicate') {
+  const source = seed(scenario);
+  const { file, invariant } = fixtures[scenario];
   return {
-    path: 'src/mooncart.ts',
+    path: `src/${file}`,
     invariant,
     createCart: source
       .slice(
@@ -30,8 +39,31 @@ export function inspect() {
   };
 }
 
-export function experiment(plan: string) {
+function checkoutIds(count: number) {
+  return Array.from({ length: count }, (_, i) => `checkout-${i + 1}`);
+}
+
+export function experiment(plan: string, scenario: Scenario = 'duplicate') {
   const count = Number(plan.match(/[+-]?\d+/)?.[0]);
+  const { invariant } = fixtures[scenario];
+  if (scenario === 'stock') {
+    const deliveries = count >= 4 && count <= 10 ? count : 5;
+    const cart = stock.createCart();
+    for (const id of checkoutIds(deliveries)) stock.baseline(cart, id);
+    const expected = { orders: stock.initialInventory, inventory: 0 };
+    const orders = cart.orders.length;
+    const inventory = cart.inventory;
+    return {
+      deliveries,
+      invariant,
+      expected,
+      baseline: {
+        orders,
+        inventory,
+        passed: orders === expected.orders && inventory === expected.inventory,
+      },
+    };
+  }
   const deliveries = count >= 2 && count <= 10 ? count : 3;
   return {
     deliveries,
@@ -41,7 +73,7 @@ export function experiment(plan: string) {
   };
 }
 
-const scenarios = [
+const duplicateCases = [
   { name: 'duplicate', ids: ['a', 'a', 'a'] },
   { name: 'distinct', ids: ['a', 'b', 'c'] },
   { name: 'mixed', ids: ['b', 'a', 'b', 'c', 'a'] },
@@ -52,11 +84,24 @@ const scenarios = [
   })),
 ];
 
+const stockCases = [
+  { name: 'below capacity', ids: ['b', 'a'] },
+  { name: 'at capacity', ids: ['c', 'b', 'a'] },
+  { name: 'oversell', ids: ['d', 'a', 'c', 'b', 'e'] },
+  { name: 'reset', ids: [] },
+  ...Array.from({ length: 10 }, (_, i) => ({
+    name: `repeat ${i + 1}`,
+    ids: checkoutIds(i + 1),
+  })),
+];
+
 const docker = promisify(execFile);
 const flags = ['--experimental-strip-types', '--input-type=module-typescript'];
 const maxBuffer = 64 * 1024;
 
-export async function verify(candidate: string) {
+export async function verify(candidate: string, scenario: Scenario = 'duplicate') {
+  const scenarios = scenario === 'stock' ? stockCases : duplicateCases;
+  const units = scenario === 'stock' ? stock.initialInventory : initialInventory;
   const program = `${candidate}
 ;console.log(JSON.stringify(${JSON.stringify(scenarios.map((s) => s.ids))}.map(ids => {
   const cart = createCart();
@@ -104,8 +149,8 @@ process.stdout.write(execFileSync(process.execPath, ${JSON.stringify(flags)}, {
       return fail(`Expected ${scenarios.length} cart observations on stdout.`);
     }
     const cases = scenarios.map(({ name, ids }, i) => {
-      const orders = [...new Set(ids)];
-      const expected = { orders, inventory: initialInventory - orders.length };
+      const orders = scenario === 'stock' ? ids.slice(0, units) : [...new Set(ids)];
+      const expected = { orders, inventory: units - orders.length };
       const actual = observed[i];
       return {
         name,

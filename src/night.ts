@@ -2,6 +2,7 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   writeFileSync,
@@ -14,13 +15,24 @@ import { runCrew } from './crew.ts';
 import { inspect, experiment, seed, verify } from './lab.ts';
 
 const id = process.argv[2];
-if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id ?? ''))
-  throw Error('Usage: npm run night -- <run-id>');
+const scenario = process.argv[3] ?? 'duplicate';
+if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id ?? '') ||
+    (scenario !== 'duplicate' && scenario !== 'stock'))
+  throw Error('Usage: npm run night -- <run-id> [duplicate|stock]');
 const dir = resolve('runs', 'crew', id);
 const workspace = join(dir, 'empty');
-mkdirSync(workspace, { recursive: true });
+mkdirSync(dir, { recursive: true });
 const path = (file: string) => join(dir, file);
 const read = (file: string) => readFileSync(path(file), 'utf8');
+// Runs predating the marker could only have used the duplicate fixture.
+const marker = path('scenario.txt');
+const marked = existsSync(marker);
+const previous = marked ? read('scenario.txt').trim() : 'duplicate';
+if (previous !== scenario && (marked || readdirSync(dir).length > 0))
+  throw Error(`Scenario mismatch: run ${id} uses ${previous}, not ${scenario}`);
+if (!marked) writeFileSync(marker, scenario + '\n', { flag: 'wx' });
+mkdirSync(workspace, { recursive: true });
+
 function save(file: string, data: string) {
   writeFileSync(path(file + '.tmp'), data);
   renameSync(path(file + '.tmp'), path(file));
@@ -65,21 +77,21 @@ async function ask(role: string, prompt: string) {
 }
 const ops = {
   ask,
-  inspect: async () => once('architecture', async () => inspect()),
+  inspect: async () => once('architecture', async () => inspect(scenario)),
   experiment: async (plan: string) =>
     once('experiment', async () => {
       save('plan.txt', plan);
-      const result = experiment(plan);
+      const result = experiment(plan, scenario);
       event('observed', { result });
       return result;
     }),
   repair: async (diagnosis: string) =>
     once('repair', async () => {
       save('diagnosis.txt', diagnosis);
-      const source = seed();
+      const source = seed(scenario);
       save('original.ts', source);
       const control = await once('control', async () => {
-        const probe = await verify(source);
+        const probe = await verify(source, scenario);
         if (!probe.cases.length) throw Error(JSON.stringify(probe));
         return probe;
       });
@@ -90,7 +102,11 @@ const ops = {
       for (const attempt of [1, 2]) {
         const answer = await ask(
           'Tirion repair ' + attempt,
-          'Return ONLY complete corrected TypeScript source, no markdown. Preserve exports, input types and inventory. Make baseline idempotent for repeated payment IDs. No imports or side effects. Diagnosis: ' +
+          'Return ONLY complete corrected TypeScript source, no markdown. Preserve exports, input types and inventory. ' +
+            (scenario === 'stock'
+              ? 'Accept the first three distinct checkout IDs in order. Reject all excess orders without changing inventory below zero or modifying the cart. '
+              : 'Make baseline idempotent for repeated payment IDs. ') +
+            'No imports or side effects. Diagnosis: ' +
             diagnosis +
             '\nPrior verification: ' +
             feedback +
@@ -103,7 +119,7 @@ const ops = {
             .replace(/\x60{3}\s*$/, '')
             .trim() + '\n';
         save('attempt-' + attempt + '.ts', candidate);
-        const checks = await once('checks-' + attempt, () => verify(candidate));
+        const checks = await once('checks-' + attempt, () => verify(candidate, scenario));
         event('candidate', {
           attempt,
           passed: checks.passed,
@@ -127,7 +143,7 @@ const ops = {
         };
       const source = read('candidate.ts');
       if (hash(source) !== repair.sha256) throw Error('Candidate changed');
-      const checks = await verify(source);
+      const checks = await verify(source, scenario);
       return {
         experiment: JSON.parse(read('experiment.json')),
         passed: checks.passed,
@@ -152,5 +168,5 @@ const ops = {
     return { passed: result.passed };
   },
 };
-await runCrew(dir, ops);
+await runCrew(dir, ops, scenario);
 console.log('Morning report saved.');

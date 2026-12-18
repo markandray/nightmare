@@ -168,3 +168,9 @@ dialog::backdrop { background: #03040bb0; backdrop-filter: blur(5px) }
 #content details { padding-top: 16px; border-top: 1px solid var(--line); margin-top: 18px }
 #content summary { cursor: pointer; color: var(--violet); font-weight: 600 }
 #content p { margin: 8px 0 }
+#scenario { min-width: 174px }
+@media (max-width: 620px) {
+  .actions { flex-wrap: wrap }
+  .actions .picker:first-child { flex-basis: 100% }
+  #scenario { min-width: 0 }
+}

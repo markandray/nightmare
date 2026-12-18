@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { verify } from './lab.ts';
+import { verify, type Scenario } from './lab.ts';
 
 const root = 'runs/crew';
 mkdirSync(root, { recursive: true });
@@ -25,6 +25,9 @@ function parse(text: string) {
 }
 let active = '';
 let replaying = false;
+function scenarioFor(id: string): Scenario {
+  return read(id, 'scenario.txt').trim() === 'stock' ? 'stock' : 'duplicate';
+}
 function snapshot() {
   return readdirSync(root, { withFileTypes: true })
     .filter((d) => d.isDirectory() && valid(d.name))
@@ -45,6 +48,7 @@ function snapshot() {
             : 'interrupted';
       return {
         id,
+        scenario: scenarioFor(id),
         status,
         events,
         experiment: get('experiment'),
@@ -73,11 +77,11 @@ setInterval(update, 750);
 setInterval(() => {
   for (const c of clients) c.write(': alive\n\n');
 }, 15000);
-function start() {
+function start(scenario: Scenario) {
   const id = 'shift-' + randomUUID().slice(0, 8);
   mkdirSync(join(root, id));
   active = id;
-  const child = spawn(process.execPath, ['src/night.ts', id], {
+  const child = spawn(process.execPath, ['src/night.ts', id, scenario], {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   child.on('close', (code) => {
@@ -103,7 +107,11 @@ async function replay(id: string) {
     createHash('sha256').update(source).digest('hex') !== result.sha256
   )
     throw Error('No matching verified repair for this shift.');
-  const [before, after] = await Promise.all([verify(original), verify(source)]);
+  const scenario = scenarioFor(id);
+  const [before, after] = await Promise.all([
+    verify(original, scenario),
+    verify(source, scenario),
+  ]);
   if (!before.cases.length || !after.cases.length)
     throw Error('Replay failed. Check Docker and the node:24-alpine image.');
   return { before: before.cases, after: after.cases };
@@ -156,7 +164,10 @@ const server = createServer(async (req, res) => {
       return json(403, { error: 'Unsupported request' });
     if (url === '/start') {
       if (active) return json(409, { error: 'A shift is already running.' });
-      return json(202, { id: start() });
+      const scenario = req.headers['x-scenario'] ?? 'duplicate';
+      if (scenario !== 'stock' && scenario !== 'duplicate')
+        return json(400, { error: 'Unknown scenario' });
+      return json(202, { id: start(scenario) });
     }
     if (url === '/replay') {
       let body = '';

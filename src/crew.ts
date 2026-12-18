@@ -24,6 +24,8 @@ import {
   type ModelProvider,
 } from '@future-agi/omega-core';
 
+import type { Scenario } from './lab.ts';
+
 type CrewOps = {
   inspect(): Promise<JsonObject>;
   experiment(plan: string): Promise<JsonObject>;
@@ -38,7 +40,7 @@ function save(file: string, value: unknown) {
   renameSync(`${file}.tmp`, file);
 }
 
-export async function runCrew(dir: string, ops: CrewOps) {
+export async function runCrew(dir: string, ops: CrewOps, scenario: Scenario = 'duplicate') {
   mkdirSync(dir, { recursive: true });
   const checkpointFile = join(dir, 'checkpoint.json');
   const finalFile = join(dir, 'final.json');
@@ -65,11 +67,15 @@ export async function runCrew(dir: string, ops: CrewOps) {
   });
   const planner = agent(
     'planner',
-    'Use the architecture to plan a duplicate delivery stress test. Start your answer with the chosen integer delivery count (2 to 10 inclusive), then briefly explain why.',
+    scenario === 'stock'
+      ? 'Plan a stock oversell test with distinct checkout IDs against 3 units. Start with the integer number of checkout attempts (4 to 10 inclusive), then briefly explain why.'
+      : 'Use the architecture to plan a duplicate delivery stress test. Start your answer with the chosen integer delivery count (2 to 10 inclusive), then briefly explain why.',
   );
   const detective = agent(
     'detective',
-    'Diagnose the idempotency issue from the experiment evidence. Explain the observed effects and recommend a repair.',
+    scenario === 'stock'
+      ? 'Diagnose the stock oversell from the experiment evidence. Explain excess orders and negative inventory and recommend a repair.'
+      : 'Diagnose the idempotency issue from the experiment evidence. Explain the observed effects and recommend a repair.',
   );
   const reporter = agent(
     'reporter',
@@ -105,7 +111,9 @@ export async function runCrew(dir: string, ops: CrewOps) {
 
   const workflow = defineWorkflow({
     id: 'crew',
-    name: 'Nightmare duplicate delivery investigation',
+    name: scenario === 'stock'
+      ? 'Nightmare stock oversell investigation'
+      : 'Nightmare duplicate delivery investigation',
     steps: [
       inputStep(),
       operation('inspect'),
