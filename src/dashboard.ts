@@ -5,6 +5,36 @@ import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { verify, type Scenario } from './lab.ts';
 
+import { summarize } from './timing.ts';
+
+function schedules() {
+  const dir = 'runs/overnight';
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const now = Date.now();
+  return entries.filter(d => d.isDirectory() && valid(d.name)).flatMap(({ name: id }) => {
+    const path = join(dir, id);
+    try {
+      const s = JSON.parse(readFileSync(join(path, 'state.json'), 'utf8'));
+      const summary = summarize(s, now);
+      let report = '';
+      try {
+        report = readFileSync(join(path, 'morning.md'), 'utf8');
+      } catch {
+        // The first report may still be pending.
+      }
+      return [{ id, start: s.start, finished: s.finished, pending: s.pending?.run,
+        used: s.used, limit: s.limit, report, ...summary }];
+    } catch {
+      return [];
+    }
+  }).sort((a,b) => b.start - a.start);
+}
+
 const root = 'runs/crew';
 mkdirSync(root, { recursive: true });
 const valid = (id: string) =>
@@ -149,6 +179,7 @@ const server = createServer(async (req, res) => {
   )
     return json(403, { error: 'Local access only' });
   try {
+    if (req.method === 'GET' && url === '/schedules') return json(200, schedules());
     const asset = assets.get(url);
     if (req.method === 'GET' && asset) {
       res.setHeader('Content-Type', asset[1] + '; charset=utf-8');

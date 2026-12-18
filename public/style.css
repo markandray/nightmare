@@ -174,3 +174,10 @@ dialog::backdrop { background: #03040bb0; backdrop-filter: blur(5px) }
   .actions .picker:first-child { flex-basis: 100% }
   #scenario { min-width: 0 }
 }
+
+#overnight { margin-top: 20px; padding: 20px; overflow-wrap: anywhere }
+#overnight progress { width: 100%; accent-color: var(--mint); height: 10px }
+#overnight p { line-height: 1.65; font-size: 14px }
+#clock { color: var(--dim) }
+#overnight summary { cursor: pointer }
+#overnight pre { overflow: auto; max-height: 340px; line-height: 1.7 }

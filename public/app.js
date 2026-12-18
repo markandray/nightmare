@@ -349,3 +349,44 @@ stream.onmessage = event => {
     label($('#notice'), `Could not display run data: ${error.message}`, 'bad');
   }
 };
+
+const schedulePicker = $('#schedule');
+let historyRows = [];
+function showSchedule() {
+  const row = historyRows.find(item => item.id === schedulePicker.value);
+  if (!row) return;
+  const bar = $('#overnight progress');
+  bar.max = row.total;
+  bar.value = row.completed;
+  $('#counts').textContent = [
+    row.completed + ' of ' + row.total + ' slots completed',
+    row.passed + ' passed', (row.completed - row.passed) + ' failed',
+    row.skipped + ' skipped', row.used + ' / ' + row.limit + ' Tirion requests reserved',
+  ].join(' · ');
+  const timing = [row.finished ? 'Closed' : row.remainingMs ? Math.ceil(row.remainingMs / 1000) + 's left in window' : 'Window expired'];
+  if (row.pending) timing.push('Pending ' + row.pending);
+  if (row.nextDue != null) timing.push('Next due ' + new Date(row.nextDue).toLocaleString());
+  timing.push((row.activeMs / 1000).toFixed(1) + 's in completed slots');
+  $('#clock').textContent = timing.join(' · ');
+  $('#overnight pre').textContent = row.report || 'Awaiting first report';
+}
+schedulePicker.onchange = showSchedule;
+async function loadSchedules() {
+  try {
+    const response = await fetch('/schedules', { cache: 'no-store' });
+    if (!response.ok) throw Error();
+    historyRows = await response.json();
+    $('#overnight').hidden = !historyRows.length;
+    if (historyRows.map(r => r.id).join() !== Array.from(schedulePicker.options, o => o.value).join()) {
+      const selected = schedulePicker.value;
+      schedulePicker.replaceChildren(...historyRows.map(r => new Option(r.id, r.id)));
+      if (historyRows.some(r => r.id === selected)) schedulePicker.value = selected;
+    }
+    showSchedule();
+  } catch {
+    $('#clock').textContent = 'Schedule unavailable. Showing last saved data.';
+  } finally {
+    setTimeout(loadSchedules, 5000);
+  }
+}
+loadSchedules();

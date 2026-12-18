@@ -18,8 +18,12 @@ async function github(route: string) {
 }
 const marker = join(dir, 'scenario.txt');
 const scenario = existsSync(marker) ? readFileSync(marker, 'utf8').trim() : 'duplicate';
-if (scenario !== 'duplicate' && scenario !== 'recovery') throw Error('No reviewed example for this scenario');
-const sample = scenario === 'recovery' ? 'recovery-candidate.ts' : 'payment-candidate.ts';
+const sample = new Map([
+  ['duplicate', 'payment-candidate.ts'],
+  ['stock', 'stock-candidate.ts'],
+  ['recovery', 'recovery-candidate.ts'],
+]).get(scenario);
+if (!sample) throw Error('No reviewed example for this scenario');
 const file = await github('contents/examples/' + sample + '?ref=' + sha);
 const digest = createHash('sha256').update(Buffer.from(file.content, 'base64')).digest('hex');
 if (!verified.passed || digest !== verified.sha256) throw Error('No matching verified candidate');

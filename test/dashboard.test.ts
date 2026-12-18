@@ -22,6 +22,15 @@ test(
     });
     await once(server.stdout, 'data');
     const base = 'http://127.0.0.1:' + port;
+    const schedule = join(cwd, 'runs/overnight/trial');
+    mkdirSync(schedule, { recursive: true });
+    writeFileSync(join(schedule, 'state.json'), JSON.stringify({
+      start: 100, end: 130, interval: 10, used: 0, limit: 0, rows: [], finished: 130,
+    }));
+    writeFileSync(join(schedule, 'morning.md'), 'Test report');
+    const [summary] = await (await fetch(base + '/schedules')).json();
+    assert.equal(summary.skipped, 3);
+    assert.equal(summary.report, 'Test report');
     const stream = await fetch(base + '/events', {
       signal: AbortSignal.timeout(8000),
     });

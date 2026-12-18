@@ -35,7 +35,7 @@ npm run night -- first
 
 Omega coordinates three agents through a Tirion model adapter. A planner selects the delivery count, a detective reads the actual cart state, and a reporter summarizes independent checks. A separate headless Tirion call generates a standalone TypeScript candidate from the failing handler. A second attempt can use verification feedback. Model calls consume your configured allowance.
 
-The host compares orders and stock across 14 scenarios. Candidate code runs in a resource-limited, read-only container without network access or host mounts. The verifier retests the accepted candidate. No run pushes or merges changes.
+The host compares orders and stock across 14 cases for duplicate payments or stock overselling and 17 for interrupted checkout recovery. Candidate code runs in a resource-limited, read-only container without network access or host mounts. The verifier retests the accepted candidate. No run pushes or merges changes.
 
 Read `runs/crew/first/morning.md`, `activity.jsonl`, `diagnosis.txt` and `verification.json`. Restart with the same ID and unchanged checkout to resume. Use one process per ID. Completed steps and saved model replies are reused. A call interrupted before persistence can run again. Use a fresh ID after changing source.
 
@@ -46,7 +46,7 @@ The reviewed sample in `examples/payment-candidate.ts` came from live01. To chec
 With Docker running, Tirion authenticated and the Node 24 Alpine image pulled, use `npm run dashboard` and open http://127.0.0.1:4317. The server listens only on this computer. Stop it with Ctrl+C after active work completes.
 
 - Choose **Duplicate payment** to retry a single payment or **Stock oversell** to send distinct checkouts to a cart with three units. The fourth checkout exposes the stock bug. Select a saved run to inspect its scenario independently of the next shift picker.
-- For the same stock experiment from a terminal, run `npm run night -- stock01 stock`. Use the same ID and scenario to resume. Older runs default to duplicate payments.
+- For the same stock experiment from a terminal, run `npm run night -- stock01 stock`. Use the same ID and scenario to resume. Older runs default to duplicate payments. Use `npm run review -- stock01 FULL_COMMIT_SHA` if the verified repair matches `examples/stock-candidate.ts` at that commit.
 - **Start shift** launches a real Omega crew with a new run ID. It uses the configured Tirion model allowance. One dashboard-started shift runs at a time.
 - **Live activity** reads timestamped events from `runs/crew` via server-sent events, including shifts started from the CLI.
 - **Failure replay** starts from saved observations. Replay reruns the original and verified candidate in isolated containers and animates the measured outcomes. Each frame represents a fresh cart receiving that many attempts. Changing playback speed does not change the experiment.
@@ -70,6 +70,6 @@ For a short local check without model requests, use `npm run overnight -- trial0
 
 Omega uses local planning, diagnosis and reporting for scheduled runs. Each slot replays the faulty control and the last passing repair (initially the example from Tirion) in Docker. Only a failing candidate with valid observations can trigger a new Tirion repair. Request reservations persist before dispatch, including failed attempts. Infrastructure failures are logged and the next slot can proceed. Repairs remain local.
 
-Ctrl+C pauses after the current slot. Resume with the same ID alone within the original window. The process does not restart itself after a reboot. Port 4318 on loopback prevents concurrent schedulers. Use a fresh ID for a new window. Mission Control lists each run under `overnight-ID-index`. Its Start shift button runs a separate live crew outside this budget.
+Ctrl+C pauses after the current slot. Resume with the same ID alone within the original window. The process does not restart itself after a reboot. Port 4318 on loopback prevents concurrent schedulers. Use a fresh ID for a new window. Mission Control shows saved schedules below the replay, including skipped slots, time spent in completed slots, request reservations and the consolidated report. Due times are projections from disk, not a scheduler heartbeat. A six-hour window includes idle intervals and does not establish six hours of continuous computation. Mission Control lists each run under `overnight-ID-index`. Its Start shift button runs a separate live crew outside this budget.
 
 Read `runs/overnight/ID/morning.md` for the consolidated report and `state.json` for timestamps, hashes, request reservations and any pending slot. Each run links to its event log. A short trial does not establish six hours of autonomous operation.

@@ -65,6 +65,14 @@
         <ol id="feed" aria-label="Run events, newest first"></ol>
       </section>
     </div>
+    <section class="card" id="overnight" hidden>
+      <div class="toolbar"><h2>Overnight schedule</h2>
+        <label class="picker"><select id="schedule" aria-label="Saved schedule"></select><svg><use href="#down"/></svg></label>
+      </div>
+      <progress aria-label="Completed slots"></progress>
+      <p id="counts"></p><p id="clock"></p>
+      <details><summary>Consolidated morning report</summary><pre></pre></details>
+    </section>
   </main>
   <template id="panel">
     <article>

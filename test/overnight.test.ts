@@ -52,3 +52,17 @@ test(
     assert.equal(calls, 1);
   },
 );
+
+test('schedule separates elapsed time, pending work and skipped slots', async () => {
+  const { summarize } = await import('../src/timing.ts');
+  const state = { start: 100, end: 135, interval: 10, limit: 2, used: 1,
+    rows: [{ index: 0, passed: true, started: 100, ended: 103 }] };
+  assert.deepEqual(summarize(state, 121), {
+    completed: 1, passed: 1, total: 4, skipped: 1, nextDue: 120,
+    activeMs: 3, remainingMs: 14,
+  });
+  const expired = summarize({ ...state, pending: { index: 2, run: 'test' } }, 136);
+  assert.equal(expired.skipped, 2);
+  assert.equal(expired.nextDue, null);
+  assert.equal(expired.remainingMs, 0);
+});

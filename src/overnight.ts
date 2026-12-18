@@ -4,7 +4,7 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { parseArgs } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { nextSlot } from './timing.ts';
+import { nextSlot, summarize } from './timing.ts';
 import { watch, save } from './watch.ts';
 import type { Scenario } from './lab.ts';
 
@@ -87,8 +87,7 @@ function load(): State {
 }
 function checkpoint(state: State) {
   save(file, JSON.stringify(state, null, 2));
-  const passed = state.rows.filter((row) => row.passed).length;
-  const total = Math.ceil((state.end - state.start) / state.interval);
+  const { passed, total, skipped, activeMs } = summarize(state, Date.now());
   const report = [
     '# Nightmare · ' + id,
     '',
@@ -105,6 +104,7 @@ function checkpoint(state: State) {
       ' of ' +
       total +
       ' scheduled runs recorded',
+    skipped + ' skipped · ' + (activeMs / 1000).toFixed(1) + ' seconds in completed slots (excludes waits between slots)',
     'Tirion requests reserved ' + state.used + ' / ' + state.limit,
     '',
     '| Started UTC | Run | Scenario | Attempts | Checks | Result |',
