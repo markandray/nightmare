@@ -81,7 +81,10 @@ function start(scenario: Scenario) {
   const id = 'shift-' + randomUUID().slice(0, 8);
   mkdirSync(join(root, id));
   active = id;
-  const child = spawn(process.execPath, ['src/night.ts', id, scenario], {
+  const args = scenario === 'stock'
+    ? ['src/night.ts', id, 'stock']
+    : ['src/night.ts', id, 'duplicate'];
+  const child = spawn(process.execPath, args, {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   child.on('close', (code) => {
