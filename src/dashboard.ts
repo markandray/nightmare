@@ -6,6 +6,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { verify, type Scenario } from './lab.ts';
 
+import { snapshots } from './snapshots.ts';
 import { summarize } from './timing.ts';
 
 function schedules() {
@@ -20,7 +21,7 @@ function schedules() {
   return entries.filter(d => d.isDirectory() && valid(d.name)).flatMap(({ name: id }) => {
     const path = join(dir, id);
     try {
-      const s = JSON.parse(readFileSync(join(path, 'state.json'), 'utf8'));
+      const s = snapshots(path).read();
       const summary = summarize(s, now);
       let report = '';
       try {

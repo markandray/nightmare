@@ -1,3 +1,10 @@
+import {
+  stopReason,
+  defaultBatches,
+  maxBatches,
+  defaultSeconds,
+} from './limits.ts';
+import { snapshots } from './snapshots.ts';
 import { choose } from './adaptive.ts';
 import { History } from './history.ts';
 import { morning, type Summary } from './morning.ts';
@@ -14,7 +21,7 @@ const cachedGate: typeof inspectGate = async (sha, file, hash) => {
 };
 import { revision } from './revision.ts';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
@@ -44,6 +51,7 @@ if (!/^[\w-]{1,32}$/.test(id ?? '') || extra.length)
   );
 const root = join('runs', 'overnight', id);
 const file = join(root, 'state.json');
+const store = snapshots(root);
 const scenarios: Scenario[] = ['duplicate', 'stock', 'recovery'];
 const iso = (time: number) => new Date(time).toISOString();
 type Slot = {
@@ -102,7 +110,7 @@ function load(): State {
       throw Error(
         'Resume with the ID alone to preserve the schedule and budget',
       );
-    return JSON.parse(readFileSync(file, 'utf8'));
+    return store.read();
   }
   const start = Date.now();
   if (
@@ -126,14 +134,14 @@ function load(): State {
       values.interval === undefined
         ? number(
             values.batches,
-            values.trial ? 2 : 5400,
+            values.trial ? 2 : defaultBatches,
             1,
-            values.trial ? 3 : 6000,
+            values.trial ? 3 : maxBatches,
           )
         : undefined,
     trial: values.trial,
     start,
-    end: start + 1000 * number(values.duration, 21600, 1, 86400),
+    end: start + 1000 * number(values.duration, defaultSeconds, 1, 86400),
     interval: 1000 * number(values.interval, 900, 5, 86400),
     limit: number(values.calls, 2, 0, 20),
     used: 0,
@@ -141,7 +149,7 @@ function load(): State {
   };
 }
 function checkpoint(state: State) {
-  save(file, JSON.stringify(state, null, 2));
+  store.write(state, stop.signal.aborted || !state.batches);
   if (state.batches)
     return save(join(root, 'morning.md'), morning(id, state, Date.now()));
   const { passed, total, skipped, activeMs } = summarize(state, Date.now());
@@ -314,25 +322,12 @@ async function schedule() {
       Math.max(0, Date.now() - (state.rows.at(-1)?.ended ?? state.start));
   checkpoint(state);
   while (!stop.signal.aborted && Date.now() < state.end) {
-    if (
+    const disk = statfsSync(root);
+    const reason =
       state.batches &&
-      state.rows.length >= 6 &&
-      state.rows.slice(-6).every((r) => r.passed && !r.novel && !r.failures)
-    ) {
-      state.reason = 'No new coverage in six investigations';
-      state.finished = Date.now();
-      break;
-    }
-    if (
-      state.batches &&
-      (state.rows.length >= state.batches ||
-        (state.rows.length >= 3 &&
-          state.rows.slice(-3).every((r) => r.decision === 'Execution failed')))
-    ) {
-      state.reason =
-        state.rows.length >= state.batches
-          ? 'Batch budget reached'
-          : 'Repeated execution failures';
+      stopReason(state.rows, state.batches, disk.bavail * disk.bsize);
+    if (reason) {
+      state.reason = reason;
       state.finished = Date.now();
       break;
     }
@@ -394,7 +389,12 @@ async function schedule() {
   setOutcome(state);
 }
 function setOutcome(state: State) {
-  if (state.rows.some((r) => !r.passed) || state.pending || !state.rows.length)
+  if (
+    state.reason === 'Low disk space' ||
+    state.rows.some((r) => !r.passed) ||
+    state.pending ||
+    !state.rows.length
+  )
     process.exitCode = 1;
 }
 // A loopback lease disappears on crash and prevents two schedulers spending the same budget.
