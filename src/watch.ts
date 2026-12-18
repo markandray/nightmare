@@ -10,6 +10,9 @@ import {
 import { join } from 'node:path';
 import { runCrew } from './crew.ts';
 import { experiment, inspect, seed, verify, type Scenario } from './lab.ts';
+import { discover, type Trace } from './discovery.ts';
+import { inspectGate } from './quality.ts';
+import { planRepair, readiness } from './decision.ts';
 import { requestModel } from './tirion.ts';
 
 export function save(file: string, text: string) {
@@ -20,14 +23,22 @@ const digest = (source: string) =>
   createHash('sha256').update(source).digest('hex');
 const samples = { duplicate: 'payment', stock: 'stock', recovery: 'recovery' };
 
+export type Investigation = {
+  seed: number;
+  seen: Set<string>;
+  sha: string;
+  gate?: typeof inspectGate;
+};
+
 // Omega still checkpoints each stage. Routine decisions use local evidence.
 export async function watch(
   dir: string,
   scenario: Scenario,
   count: number,
-  reserve: () => boolean,
+  reserve: (key: string) => boolean,
   cached?: string,
   model = requestModel,
+  investigation?: Investigation,
 ) {
   mkdirSync(dir, { recursive: true });
   const path = (name: string) => join(dir, name);
@@ -53,8 +64,19 @@ export async function watch(
   if (!existsSync(path('original.ts'))) save(path('original.ts'), source);
   if (read('original.ts') !== source)
     throw Error('Fixture changed during resume');
-  async function probe(code: string) {
-    const checks = await verify(code, scenario);
+  if (investigation && existsSync(path('workload.json'))) {
+    const prior = json('workload');
+    if (prior.seed !== investigation.seed || prior.sha !== investigation.sha)
+      throw Error('Resume requires the same seed and revision');
+  }
+  const file = samples[scenario] + '-candidate.ts';
+  const suite = (holdout = false): Trace[] => {
+    if (!investigation) return [];
+    const batch = json('workload');
+    return holdout ? batch.traces.slice(48) : batch.traces.slice(0, 48);
+  };
+  async function probe(code: string, holdout = false) {
+    const checks = await verify(code, scenario, suite(holdout));
     if (!checks.cases.length) throw Error('Docker verification unavailable');
     return checks;
   }
@@ -62,37 +84,46 @@ export async function watch(
     const control = await stage('control', () => probe(source));
     if (control.passed)
       throw Error('Original no longer reproduces the failure');
-    const example = new URL(
-      '../examples/' + samples[scenario] + '-candidate.ts',
-      import.meta.url,
-    );
+    const example = new URL('../examples/' + file, import.meta.url);
     if (!existsSync(path('attempt-1.ts')))
       save(path('attempt-1.ts'), cached ?? readFileSync(example, 'utf8'));
     let candidate = read('attempt-1.ts');
     let checks = await stage('checks-1', () => probe(candidate));
     event('candidate', { attempt: 1, passed: checks.passed });
-    if (!checks.passed) {
+    const gate =
+      investigation &&
+      (await stage('quality', () =>
+        (investigation.gate ?? inspectGate)(
+          investigation.sha,
+          file,
+          digest(candidate),
+        ),
+      ));
+    const failure = checks.cases
+      .filter((c: { passed: boolean }) => !c.passed)
+      .sort((a: Trace, b: Trace) => a.ids.length - b.ids.length)[0];
+    const plan = planRepair(
+      gate,
+      failure,
+      scenario,
+      inspect(scenario).invariant,
+      candidate,
+    );
+    if (plan) {
+      event('triage', {
+        issues: plan.issues,
+        key: plan.key,
+        failedCase: failure?.key ?? failure?.name,
+      });
       if (!existsSync(path('attempt-2.ts'))) {
         const workspace = path('empty');
         mkdirSync(workspace, { recursive: true });
-        if (!reserve())
-          return {
-            passed: false,
-            decision: 'Saved repair failed. No model call available.',
-          };
-        event('tirion', { role: 'Tirion repair' });
-        const failure = checks.cases.find(
-          (c: { passed: boolean }) => !c.passed,
-        );
-        const answer = await model(
-          workspace,
-          [
-            'Return only corrected standalone TypeScript. Preserve exports and signatures. No imports or side effects.',
-            inspect(scenario).invariant,
-            source,
-            JSON.stringify(failure).slice(0, 900),
-          ].join('\n'),
-        );
+        if (!reserve(plan.key)) {
+          event('deferred', { key: plan.key });
+          return record(candidate, checks.passed);
+        }
+        event('tirion', { role: 'Tirion repair', key: plan.key });
+        const answer = await model(workspace, plan.prompt);
         save(
           path('attempt-2.ts'),
           answer
@@ -105,12 +136,44 @@ export async function watch(
       checks = await stage('checks-2', () => probe(candidate));
       event('candidate', { attempt: 2, passed: checks.passed });
     }
+    return record(candidate, checks.passed);
+  }
+  function record(candidate: string, passed: boolean) {
     save(path('candidate.ts'), candidate);
     return {
-      passed: checks.passed,
+      passed,
       sha256: digest(candidate),
       decision: 'Human review required',
     };
+  }
+  function evidence() {
+    if (!investigation) return '';
+    const gate = json('quality');
+    const failures = (name: string) =>
+      json(name).cases.filter(
+        (c: { key?: string; passed: boolean }) => c.key && !c.passed,
+      ).length;
+    return [
+      'Seed ' +
+        investigation.seed +
+        ' · 48 discovery traces + 16 independent holdouts',
+      'Generated failures · control ' +
+        failures('control') +
+        ' · initial candidate ' +
+        failures('checks-1'),
+      'SonarQube ' + gate.gate + ' · ' + gate.reason + ' · ' + gate.checkedAt,
+      'Analyzed ' +
+        (gate.analyzed || 'unavailable') +
+        ' · open findings ' +
+        gate.issues.length,
+      ...gate.issues
+        .slice(0, 5)
+        .map(
+          (i: { component: string; rule: string; severity: string }) =>
+            '- ' + i.severity + ' ' + i.rule + ' ' + i.component,
+        ),
+      'Evidence: workload.json, control.json, checks-1.json, verification.json, quality.json',
+    ].join('\n');
   }
   await runCrew(
     dir,
@@ -135,6 +198,18 @@ export async function watch(
       },
       experiment: (plan) =>
         stage('experiment', async () => {
+          if (investigation) {
+            await stage('workload', async () => ({
+              seed: investigation.seed,
+              sha: investigation.sha,
+              scenario,
+              traces: discover(
+                scenario,
+                investigation.seed,
+                investigation.seen,
+              ),
+            }));
+          }
           const result = experiment(plan, scenario);
           event('observed', { result });
           return result;
@@ -150,13 +225,22 @@ export async function watch(
           if (!result.sha256) return result;
           const code = read('candidate.ts');
           if (digest(code) !== result.sha256) throw Error('Candidate changed');
-          const checks = await probe(code);
-          return { ...result, passed: result.passed && checks.passed, checks };
+          const checks = await probe(code, true);
+          const passed = result.passed && checks.passed;
+          const gate = investigation && json('quality');
+          const verdict = readiness(gate, result.sha256, passed);
+          event('readiness', {
+            ...verdict,
+            gate: gate?.gate,
+            issues: gate?.issues.length,
+          });
+          return { ...result, passed, checks, ...verdict };
         }),
       report: async (summary) => {
         save(
           path('morning.md'),
-          '# Overnight · ' + scenario + '\n\n' + summary + '\n',
+          ['# Overnight · ' + scenario, '', summary, evidence()].join('\n') +
+            '\n',
         );
         return { passed: json('verification').passed };
       },
@@ -169,6 +253,8 @@ export async function watch(
   return {
     passed: result.passed,
     checks: result.checks?.cases.length ?? 0,
+    ready: result.ready ?? false,
+    generated: investigation ? json('workload').traces.length : 0,
     sha256: result.sha256,
     decision: result.decision,
   };

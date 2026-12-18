@@ -15,7 +15,7 @@ Both handlers are explicit test fixtures. The reference illustrates the expected
 
 ## Development
 
-Built for WeMakeDevs Night Shift with Tirion as the primary coding agent. Codex assisted with planning, environment setup, integration and verification. Omega packages are pinned to 1.4.1. The local Omega CLI compatibility patch is separate from these dependencies.
+Built for WeMakeDevs Night Shift with Tirion as the primary coding agent. Tirion wrote the seeded generator, SonarQube client and repair decision helpers. Codex assisted with planning, setup, code changes, integration and verification. Omega packages are pinned to 1.4.1. The local Omega CLI compatibility patch is separate from these dependencies.
 
 ## Checkpoint recovery
 
@@ -62,13 +62,25 @@ In Mission Control, reset the replay to see one pending reservation. On step two
 
 The Tirion repair from recovery01 is saved in `examples/recovery-candidate.ts`. Run `NIGHTMARE_DOCKER_TEST=1 npm test` or replay a completed shift to verify without model calls. Use `npm run review -- recovery01 FULL_COMMIT_SHA` for the matching GitHub check.
 
+### Investigate a seeded workload
+
+From a Git checkout with Docker ready, run `npm run investigate -- probe01 recovery 421 0`. This starts one immediate Omega investigation. Use a fresh ID, a scenario (duplicate, stock or recovery), a 32-bit unsigned decimal seed and an optional Tirion budget (0 by default, 1 for one repair). Public GitHub and SonarQube Cloud reads are required for review readiness. A blocked review returns a nonzero exit code even if Docker passes.
+
+1. Omega persists 64 reproducible traces per batch. The generator varies retry bursts, interleaving, inventory boundaries, interruption positions and case-sensitive or Unicode IDs. Each trace has a SHA-256 key covering the scenario, ordered IDs and interruptions. Different keys can still exercise equivalent behavior.
+2. The host computes expected cart state independently. The faulty control and candidate face 48 discovery traces alongside the fixed regression suite. Docker observations include expected and actual states. The final candidate must pass the discovery checks and a separate Docker run with the regression suite and 16 unseen holdouts. A holdout failure blocks the candidate for follow-up.
+3. Omega reads open findings from SonarQube Cloud for markandray_nightmare PR 1. It ranks severity, type and issue key, checks the analyzed revision against Git HEAD and the open PR head, and hashes the corresponding GitHub example. The integration targets this repository and PR. Forks can still run local checks.
+4. An observed candidate failure or a matching candidate finding can trigger one bounded Tirion repair. The prompt contains up to three scoped findings and one short failing case. Unrelated findings block readiness and stay in the report for human review. Missing observations or an API outage alone never trigger a model request.
+5. Local verification and review readiness are separate. Readiness requires a matching gate of OK, zero open issues and exact candidate bytes. A changed repair remains local and blocked until its exact bytes are reviewed on a new analyzed commit. Run a fresh investigation against that commit. This workflow has no push, merge or branch protection permissions built into it.
+
+Inspect `runs/crew/probe01/`. The workload, control, checks-1, optional checks-2, verification and quality JSON files preserve the inputs, observations and point-in-time review. Replay a standalone batch by using a new ID with the same seed, scenario, code and candidate. For a scheduled batch the saved workload is authoritative because earlier keys are excluded. Model replies and remote checks may change. The dashboard's animated replay covers the fixed suite.
+
 ### Overnight scheduler
 
 Run `npm run overnight -- night01` with Docker ready and the computer awake. On macOS, `caffeinate -i npm run overnight -- night01` prevents idle sleep while the command runs. Keep the lid open. The scheduler starts immediately and uses a six-hour window, 15-minute intervals and at most two Tirion requests. It runs one Omega workflow at a time and rotates duplicate payments, stock overselling and checkout recovery. Each round increases the planned attempt count within the scenario limits. Missed time slots are skipped. An active verification can finish past the deadline.
 
 For a short local check without model requests, use `npm run overnight -- trial01 --duration 35 --interval 10 --calls 0`. Duration and interval are seconds. Allowed ranges are 1–86400, 5–86400 and 0–20 calls respectively. The limit covers scheduler requests, not exact tokens or separate manual shifts.
 
-Omega uses local planning, diagnosis and reporting for scheduled runs. Each slot replays the faulty control and the last passing repair (initially the example from Tirion) in Docker. Only a failing candidate with valid observations can trigger a new Tirion repair. Request reservations persist before dispatch, including failed attempts. Infrastructure failures are logged and the next slot can proceed. Repairs remain local.
+Omega uses local planning, diagnosis and reporting for scheduled runs. Each slot replays the faulty control and the last passing repair (initially the example from Tirion) in Docker. New schedules use the same discovery and gate checks as a single investigation. Use `--seed 421` to set the base seed or let the schedule ID choose it. Each slot adds its index modulo 2³² and excludes previously generated trace keys in that schedule. Resume on the same revision. Omega caches completed stages and the scheduler reserves each repair request key at most once. A local candidate failure or a matching SonarQube finding can trigger a repair. The scheduler exit status tracks local work, so read each review decision separately. Request reservations persist before dispatch, including failed attempts. Infrastructure failures are logged and the next slot can proceed. Repairs remain local.
 
 Ctrl+C pauses after the current slot. Resume with the same ID alone within the original window. The process does not restart itself after a reboot. Port 4318 on loopback prevents concurrent schedulers. Use a fresh ID for a new window. Mission Control shows saved schedules below the replay, including skipped slots, time spent in completed slots, request reservations and the consolidated report. Due times are projections from disk, not a scheduler heartbeat. A six-hour window includes idle intervals and does not establish six hours of continuous computation. Mission Control lists each run under `overnight-ID-index`. Its Start shift button runs a separate live crew outside this budget.
 

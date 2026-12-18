@@ -17,6 +17,7 @@
     "night": "node src/night.ts",
     "review": "node src/review.ts",
     "dashboard": "node src/dashboard.ts",
-    "overnight": "node src/overnight.ts"
+    "overnight": "node src/overnight.ts",
+    "investigate": "node src/investigate.ts"
   }
 }

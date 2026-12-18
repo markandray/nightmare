@@ -103,6 +103,8 @@ const stockCases = [
   })),
 ];
 
+import type { Trace } from './discovery.ts';
+
 const docker = promisify(execFile);
 const flags = ['--experimental-strip-types', '--input-type=module-typescript'];
 const maxBuffer = 64 * 1024;
@@ -110,9 +112,12 @@ const maxBuffer = 64 * 1024;
 export async function verify(
   candidate: string,
   scenario: Scenario = 'duplicate',
+  traces: Trace[] = [],
 ) {
-  const scenarios =
-    scenario === 'recovery' ? recoveryCases : standardCases(scenario);
+  const scenarios = [
+    ...(scenario === 'recovery' ? recoveryCases : standardCases(scenario)),
+    ...traces,
+  ];
   const recovery = scenario === 'recovery';
   const program = `${candidate}
 ;console.log(JSON.stringify(${JSON.stringify(
@@ -170,10 +175,14 @@ process.stdout.write(execFileSync(process.execPath, ${JSON.stringify(flags)}, {
     if (!Array.isArray(observed) || observed.length !== scenarios.length) {
       return fail(`Expected ${scenarios.length} cart observations on stdout.`);
     }
-    const cases = scenarios.map(({ name, ids, expected }, i) => {
+    const cases = scenarios.map((item, i) => {
+      const { name, ids, expected } = item;
       const actual = observed[i];
       return {
         name,
+        ...('key' in item
+          ? { key: item.key, interruptions: item.interruptions }
+          : {}),
         ids,
         expected,
         actual,

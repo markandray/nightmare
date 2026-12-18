@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
@@ -17,6 +19,7 @@ const {
     duration: { type: 'string' },
     interval: { type: 'string' },
     calls: { type: 'string' },
+    seed: { type: 'string' },
   },
 });
 if (!/^[\w-]{1,32}$/.test(id ?? '') || extra.length)
@@ -36,6 +39,8 @@ type Slot = {
   count: number;
 };
 type Row = Slot & {
+  generated?: number;
+  ready?: boolean;
   ended: number;
   passed: boolean;
   checks: number;
@@ -43,6 +48,9 @@ type Row = Slot & {
   sha256?: string;
 };
 type State = {
+  seed?: number;
+  sha?: string;
+  reserved?: string[];
   start: number;
   end: number;
   interval: number;
@@ -67,6 +75,11 @@ function number(
     throw Error('Expected an integer between ' + min + ' and ' + max);
   return n;
 }
+function revision() {
+  return execFileSync('git', ['rev-parse', 'HEAD'], {
+    encoding: 'utf8',
+  }).trim();
+}
 function load(): State {
   if (existsSync(file)) {
     if (Object.keys(values).length)
@@ -77,6 +90,14 @@ function load(): State {
   }
   const start = Date.now();
   return {
+    seed: number(
+      values.seed,
+      createHash('sha256').update(id).digest().readUInt32BE(),
+      0,
+      0xffffffff,
+    ),
+    sha: revision(),
+    reserved: [],
     start,
     end: start + 1000 * number(values.duration, 21600, 1, 86400),
     interval: 1000 * number(values.interval, 900, 5, 86400),
@@ -104,8 +125,18 @@ function checkpoint(state: State) {
       ' of ' +
       total +
       ' scheduled runs recorded',
-    skipped + ' skipped · ' + (activeMs / 1000).toFixed(1) + ' seconds in completed slots (excludes waits between slots)',
+    skipped +
+      ' skipped · ' +
+      (activeMs / 1000).toFixed(1) +
+      ' seconds in completed slots (excludes waits between slots)',
     'Tirion requests reserved ' + state.used + ' / ' + state.limit,
+    '',
+    'Generated traces completed ' +
+      state.rows.reduce((n, r) => n + (r.generated ?? 0), 0),
+    'Base seed ' +
+      (state.seed ?? 'legacy') +
+      ' · revision ' +
+      (state.sha ?? 'unknown'),
     '',
     '| Started UTC | Run | Scenario | Attempts | Checks | Result |',
     '|---|---|---|---:|---:|---|',
@@ -124,7 +155,7 @@ function checkpoint(state: State) {
         ' | ' +
         r.checks +
         ' | ' +
-        (r.passed ? 'Passed' : r.decision) +
+        ((r.passed ? 'Local pass · ' : 'Failed · ') + r.decision) +
         ' |',
     ),
     '',
@@ -133,14 +164,16 @@ function checkpoint(state: State) {
   if (state.pending) report.push('Unfinished slot ' + state.pending.run);
   save(join(root, 'morning.md'), report.join('\n') + '\n');
 }
-function reserve(state: State) {
+function reserve(state: State, key: string) {
   if (
     stop.signal.aborted ||
     Date.now() >= state.end ||
+    state.reserved?.includes(key) ||
     state.used >= state.limit
   )
     return false;
   state.used++;
+  state.reserved?.push(key);
   checkpoint(state);
   return true;
 }
@@ -156,6 +189,14 @@ function slot(index: number, due: number, sequence: number): Slot {
     count: min + (Math.floor(sequence / 3) % (11 - min)),
   };
 }
+const seen = new Set<string>();
+function remember(run: string) {
+  const path = join('runs', 'crew', run, 'workload.json');
+  if (existsSync(path)) {
+    for (const trace of JSON.parse(readFileSync(path, 'utf8')).traces)
+      seen.add(trace.key);
+  }
+}
 async function execute(state: State, item: Slot) {
   const dir = join('runs', 'crew', item.run);
   const previous = state.rows.findLast(
@@ -165,12 +206,25 @@ async function execute(state: State, item: Slot) {
     const cached = previous
       ? readFileSync(join('runs', 'crew', previous.run, 'candidate.ts'), 'utf8')
       : undefined;
+    if (
+      cached !== undefined &&
+      createHash('sha256').update(cached).digest('hex') !== previous?.sha256
+    )
+      throw Error('Prior candidate changed');
     const result = await watch(
       dir,
       item.scenario,
       item.count,
-      () => reserve(state),
+      (key) => reserve(state, key),
       cached,
+      undefined,
+      state.seed === undefined || !state.sha
+        ? undefined
+        : {
+            seed: (state.seed + item.index) >>> 0,
+            seen,
+            sha: state.sha,
+          },
     );
     return { ...item, ...result, ended: Date.now() };
   } catch (error) {
@@ -192,11 +246,14 @@ async function execute(state: State, item: Slot) {
 async function schedule() {
   mkdirSync(root, { recursive: true });
   const state = load();
-  checkpoint(state);
   if (state.finished) {
     setOutcome(state);
     return;
   }
+  if (state.sha && state.sha !== revision())
+    throw Error('Resume on the same Git revision');
+  for (const row of state.rows) remember(row.run);
+  checkpoint(state);
   while (!stop.signal.aborted && Date.now() < state.end) {
     const next =
       state.pending ??
@@ -223,6 +280,7 @@ async function schedule() {
       checkpoint(state);
     }
     const row = await execute(state, state.pending);
+    remember(row.run);
     state.rows.push(row);
     delete state.pending;
     checkpoint(state);

@@ -1,0 +1,205 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { discover } from '../src/discovery.ts';
+import { prioritize, inspectGate } from '../src/quality.ts';
+import { readiness, planRepair } from '../src/decision.ts';
+import { watch } from '../src/watch.ts';
+import { verify } from '../src/lab.ts';
+
+const sha = '1'.repeat(40);
+const file = 'payment-candidate.ts';
+const sample = readFileSync('examples/' + file, 'utf8');
+const issue = {
+  key: 'fixture',
+  severity: 'MAJOR',
+  type: 'BUG',
+  message: 'Test only',
+  component: 'markandray_nightmare:examples/' + file,
+  rule: 'test:fixture',
+};
+const blocked = {
+  file,
+  sha,
+  candidateHash: 'hash',
+  matched: true,
+  analyzed: sha,
+  gate: 'ERROR',
+  issues: [issue],
+  ready: false,
+  checkedAt: 'test',
+  reason: 'Test only',
+};
+const docker = { skip: process.env.NIGHTMARE_DOCKER_TEST !== '1' };
+
+test('seeded workloads reproduce and exclude prior traces across all scenarios', () => {
+  for (const scenario of ['duplicate', 'stock', 'recovery'] as const) {
+    const batch = discover(scenario, 0, new Set());
+    const seen = new Set(batch.map((t) => t.key));
+    assert.equal(seen.size, 64);
+    assert.deepEqual(discover(scenario, 0, new Set()), batch);
+    assert.ok(discover(scenario, 0, seen).every((t) => !seen.has(t.key)));
+    assert.equal(seen.size, 64);
+    assert.notDeepEqual(discover(scenario, 1, new Set()), batch);
+    assert.ok(new Set(batch.map((t) => t.ids.length)).size > 5);
+    for (const t of batch) {
+      assert.ok(t.ids.length <= 20);
+      if (scenario === 'recovery')
+        assert.ok(t.interruptions.includes(0) && t.expected.pending?.length);
+      if (scenario === 'stock') assert.equal(new Set(t.ids).size, t.ids.length);
+    }
+  }
+  assert.throws(() => discover('stock', -1, new Set()));
+});
+
+test('triage ranks and deduplicates findings, excludes stale and unrelated code', async () => {
+  const high = { ...issue, key: 'top', severity: 'BLOCKER' };
+  assert.deepEqual(prioritize([issue, high, issue]), [high, issue]);
+  for (const gate of [
+    { ...blocked, analyzed: 'old' },
+    { ...blocked, matched: false },
+    { ...blocked, issues: [{ ...issue, component: 'other' }] },
+  ]) {
+    assert.equal(
+      planRepair(gate, undefined, 'duplicate', 'invariant', sample),
+      null,
+    );
+    assert.equal(readiness(gate, 'hash', true).ready, false);
+  }
+  const clean = { ...blocked, ready: true, gate: 'OK', issues: [] };
+  assert.ok(readiness(clean, 'hash', true).ready);
+  assert.ok(!readiness(clean, 'changed', true).ready);
+  assert.ok(!readiness(clean, 'hash', false).ready);
+  assert.ok(!(await inspectGate(sha, '../other', '0'.repeat(64))).ready);
+});
+
+test(
+  'generated combinations expose a test mutant that passes the original suite',
+  docker,
+  async () => {
+    const mutant = sample.replace(
+      'if (cart.orders.includes',
+      'if (cart.orders.length < 4 && cart.orders.includes',
+    );
+    const checks = await verify(
+      mutant,
+      'duplicate',
+      discover('duplicate', 421, new Set()),
+    );
+    assert.equal(checks.cases.length, 78);
+    assert.ok(checks.cases.slice(0, 14).every((c) => c.passed));
+    assert.ok(checks.cases.slice(14).some((c) => !c.passed));
+  },
+);
+
+test(
+  'Omega routes a fixture finding to a bounded model stub and blocks unreviewed bytes',
+  docker,
+  async (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'quality-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    let calls = 0;
+    const run = () =>
+      watch(
+        dir,
+        'duplicate',
+        3,
+        () => calls === 0,
+        sample,
+        async (_, prompt) => {
+          calls++;
+          assert.match(prompt, /test:fixture/);
+          return sample + '\n// test repair';
+        },
+        {
+          sha,
+          seed: 32,
+          seen: new Set(),
+          gate: async (_sha, _file, candidateHash) => ({
+            ...blocked,
+            candidateHash,
+          }),
+        },
+      );
+    const result = await run();
+    assert.equal(result.passed, true);
+    assert.equal(result.ready, false);
+    assert.match(result.decision, /different candidate/);
+    assert.deepEqual(await run(), result);
+    assert.equal(calls, 1);
+    const read = (name: string) =>
+      JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8'));
+    assert.equal(read('checks-2').cases.length, 62);
+    const discoveryKeys = new Set(
+      read('checks-2').cases.map((c: { key?: string }) => c.key),
+    );
+    assert.ok(
+      read('verification')
+        .checks.cases.slice(14)
+        .every((c: { key: string }) => !discoveryKeys.has(c.key)),
+    );
+  },
+);
+
+test('Sonar response parser binds issues, live PR head and exact bytes, failing closed on outage', async (t) => {
+  const { createHash } = await import('node:crypto');
+  const hash = createHash('sha256').update(sample).digest('hex');
+  let head = sha;
+  let findings = [issue];
+  const request = t.mock.method(globalThis, 'fetch', async (url: URL) => {
+    if (url.pathname.endsWith('/list'))
+      return Response.json({
+        pullRequests: [
+          {
+            key: '1',
+            commit: { sha },
+            status: { qualityGateStatus: findings.length ? 'ERROR' : 'OK' },
+          },
+        ],
+      });
+    if (url.pathname.endsWith('/search'))
+      return Response.json({
+        paging: { pageIndex: 1, pageSize: 100, total: findings.length },
+        issues: findings,
+      });
+    if (url.pathname.endsWith('/pulls/1'))
+      return Response.json({ state: 'open', head: { sha: head } });
+    return Response.json({
+      type: 'file',
+      encoding: 'base64',
+      content: Buffer.from(sample).toString('base64'),
+      size: Buffer.byteLength(sample),
+    });
+  });
+  const result = await inspectGate(sha, file, hash);
+  assert.equal(result.ready, false);
+  assert.deepEqual(result.issues, [issue]);
+  findings = [];
+  assert.ok((await inspectGate(sha, file, hash)).ready);
+  assert.ok(!(await inspectGate(sha, file, '0'.repeat(64))).ready);
+  head = '2'.repeat(40);
+  assert.ok(!(await inspectGate(sha, file, hash)).ready);
+  request.mock.mockImplementation(
+    async () => new Response(null, { status: 503 }),
+  );
+  assert.ok(!(await inspectGate(sha, file, hash)).ready);
+});
+
+test(
+  'stock and recovery holdouts survive real Docker replay with exact expected state',
+  docker,
+  async () => {
+    for (const scenario of ['stock', 'recovery'] as const) {
+      const traces = discover(scenario, 0xffffffff, new Set());
+      const code = readFileSync(
+        'examples/' + scenario + '-candidate.ts',
+        'utf8',
+      );
+      const result = await verify(code, scenario, traces);
+      assert.equal(result.passed, true);
+      assert.equal(result.cases.filter((c) => 'key' in c).length, 64);
+    }
+  },
+);
