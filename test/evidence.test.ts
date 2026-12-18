@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  symlinkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -87,6 +88,8 @@ test('export is selective, checksummed and refuses broken or existing bundles', 
   assert.equal(run(), 1);
   assert.equal(existsSync(target), false);
   writeFileSync(join(crew, 'candidate.ts'), 'private');
+  symlinkSync(schedule, join(cwd, 'runs/overnight/alias'), 'dir');
+  assert.equal(run('alias'), 1);
   assert.equal(run(), 0);
   const read = (name: string) => readFileSync(join(target, name), 'utf8');
   for (const file of ['README.md', 'batches.jsonl']) {

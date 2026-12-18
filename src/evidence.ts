@@ -5,6 +5,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -219,14 +220,18 @@ function build(id: string, dir: string) {
   );
 }
 
-export function exportEvidence(id: string) {
+export function exportEvidence(requested: string) {
   check(
-    typeof id === 'string' && /^[\w-]{1,32}$/.test(id),
+    typeof requested === 'string' && /^[\w-]{1,32}$/.test(requested),
     'Supply a valid schedule ID',
   );
   const root = join('runs', 'evidence');
   directory('runs');
   directory(join('runs', 'overnight'));
+  const entry = readdirSync(join('runs', 'overnight'), { withFileTypes: true })
+    .find(item => item.isDirectory() && item.name === requested);
+  check(entry, 'Unknown schedule');
+  const id = entry.name;
   directory(join('runs', 'overnight', id));
   directory(join('runs', 'crew'));
   mkdirSync(root, { recursive: true });
