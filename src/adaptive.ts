@@ -60,7 +60,7 @@ export function features(s: Scenario, t: Trace): string[] {
   };
   if (s === 'stock') axes.stock = [...boundary];
   const groups = Object.entries(axes).map(([key, values]) =>
-    [...new Set(values)].sort().map((value) => `${key}=${value}`),
+    [...new Set(values)].sort((a, b) => a.localeCompare(b, 'en')).map((value) => `${key}=${value}`),
   );
   const tokens: string[] = [];
   for (const [i, group] of groups.entries()) {
