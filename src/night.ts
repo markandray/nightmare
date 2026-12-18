@@ -16,9 +16,11 @@ import { inspect, experiment, seed, verify } from './lab.ts';
 
 const id = process.argv[2];
 const scenario = process.argv[3] ?? 'duplicate';
-if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id ?? '') ||
-    (scenario !== 'duplicate' && scenario !== 'stock'))
-  throw Error('Usage: npm run night -- <run-id> [duplicate|stock]');
+if (
+  !/^[a-zA-Z0-9_-]{1,64}$/.test(id ?? '') ||
+  (scenario !== 'duplicate' && scenario !== 'stock' && scenario !== 'recovery')
+)
+  throw Error('Usage: npm run night -- <run-id> [duplicate|stock|recovery]');
 const dir = resolve('runs', 'crew', id);
 const workspace = join(dir, 'empty');
 mkdirSync(dir, { recursive: true });
@@ -103,9 +105,13 @@ const ops = {
         const answer = await ask(
           'Tirion repair ' + attempt,
           'Return ONLY complete corrected TypeScript source, no markdown. Preserve exports, input types and inventory. ' +
-            (scenario === 'stock'
-              ? 'Accept the first three distinct checkout IDs in order. Reject all excess orders without changing inventory below zero or modifying the cart. '
-              : 'Make baseline idempotent for repeated payment IDs. ') +
+            {
+              recovery:
+                'Preserve interrupt argument. Reserve once per id, leave it pending when interrupted, finish on retry without reserving again. Preserve other pending ids. ',
+              stock:
+                'Accept the first three distinct checkout IDs in order. Reject all excess orders without changing inventory below zero or modifying the cart. ',
+              duplicate: 'Make baseline idempotent for repeated payment IDs. ',
+            }[scenario] +
             'No imports or side effects. Diagnosis: ' +
             diagnosis +
             '\nPrior verification: ' +
@@ -119,7 +125,9 @@ const ops = {
             .replace(/\x60{3}\s*$/, '')
             .trim() + '\n';
         save('attempt-' + attempt + '.ts', candidate);
-        const checks = await once('checks-' + attempt, () => verify(candidate, scenario));
+        const checks = await once('checks-' + attempt, () =>
+          verify(candidate, scenario),
+        );
         event('candidate', {
           attempt,
           passed: checks.passed,

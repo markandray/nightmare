@@ -53,3 +53,11 @@ With Docker running, Tirion authenticated and the Node 24 Alpine image pulled, u
 - **Run history** and **Morning report** read local artifacts. A successful local replay does not imply that a commit has passed SonarQube.
 
 Keep the dashboard local. It can run the configured model and Docker workloads. Run folders and credentials are not published.
+
+### Interrupted checkout recovery
+
+Select **Checkout recovery** and start one shift, or run `npm run night -- recovery01 recovery`. Reuse the same ID and scenario to resume. The first attempt stops after reserving a unit. The simulator serializes the cart to JSON and restores it before retrying. This models a restart at a known boundary, without a database or an actual process crash.
+
+In Mission Control, reset the replay to see one pending reservation. On step two both carts have one order, but the broken cart has eight units left. The repair reuses the reservation and leaves nine. Later retries should leave both counts unchanged. The 17 checks include repeated interruptions and interleaved checkouts.
+
+The Tirion repair from recovery01 is saved in `examples/recovery-candidate.ts`. Run `NIGHTMARE_DOCKER_TEST=1 npm test` or replay a completed shift to verify without model calls. Use `npm run review -- recovery01 FULL_COMMIT_SHA` for the matching GitHub check.

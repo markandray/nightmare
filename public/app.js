@@ -134,6 +134,8 @@ function showPanel(panel, entry) {
   panel.querySelector('.metric span').textContent = orders?.length === 1 ? 'order created' : 'orders created';
   const capacity = current()?.scenario === 'stock' ? 3 : 10;
   panel.querySelector('.stock strong').textContent = `${inventory ?? '—'} / ${capacity}`;
+  const pending = entry?.actual?.pending;
+  panel.querySelector('.metric span').textContent += Array.isArray(pending) ? ' · ' + pending.length + ' pending' : '';
   const tiles = panel.querySelector('.tiles');
   const slots = Math.max(10, orders?.length || 0);
   while (tiles.childElementCount > slots) tiles.lastChild.remove();
@@ -150,6 +152,12 @@ function showPanel(panel, entry) {
   panel.querySelectorAll('.meter span').forEach((bar, i) => bar.classList.toggle('filled', i < inventory));
 }
 
+function recoveryCaption(n) {
+  if (n === 1) return 'Interrupted after reserving one unit. The saved cart should have one pending checkout and no order.';
+  if (n === 2) return 'Retry after restart. The order should use the saved reservation, leaving 9 of 10 units.';
+  return 'After recovery, further retries should leave one order and 9 units. The original cart lost an extra unit.';
+}
+
 function draw() {
   const run = current();
   const stock = run?.scenario === 'stock';
@@ -161,6 +169,11 @@ function draw() {
   const before = fresh?.before ?? run?.control?.cases;
   const after = fresh?.after ?? run?.verification?.checks?.cases;
   const n = step || target();
+  if (run?.scenario === 'recovery') {
+    $('.replay .tag').textContent = 'Checkout recovery';
+    $('#unit').textContent = 'Attempts';
+    $('.intro').textContent = recoveryCaption(n);
+  }
   const entries = [repeat(before, n), repeat(after, n)];
   panels.forEach((panel, i) => showPanel(panel, entries[i]));
   $('#amount').value = target();

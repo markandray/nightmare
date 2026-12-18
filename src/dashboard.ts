@@ -26,7 +26,9 @@ function parse(text: string) {
 let active = '';
 let replaying = false;
 function scenarioFor(id: string): Scenario {
-  return read(id, 'scenario.txt').trim() === 'stock' ? 'stock' : 'duplicate';
+  const scenario = read(id, 'scenario.txt').trim();
+  if (scenario === 'recovery' || scenario === 'stock') return scenario;
+  return 'duplicate';
 }
 function snapshot() {
   return readdirSync(root, { withFileTypes: true })
@@ -81,9 +83,9 @@ function start(scenario: Scenario) {
   const id = 'shift-' + randomUUID().slice(0, 8);
   mkdirSync(join(root, id));
   active = id;
-  const args = scenario === 'stock'
-    ? ['src/night.ts', id, 'stock']
-    : ['src/night.ts', id, 'duplicate'];
+  const args = ['src/night.ts', id];
+  if (scenario === 'stock') args.push('stock');
+  if (scenario === 'recovery') args.push('recovery');
   const child = spawn(process.execPath, args, {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
@@ -168,7 +170,11 @@ const server = createServer(async (req, res) => {
     if (url === '/start') {
       if (active) return json(409, { error: 'A shift is already running.' });
       const scenario = req.headers['x-scenario'] ?? 'duplicate';
-      if (scenario !== 'stock' && scenario !== 'duplicate')
+      if (
+        scenario !== 'stock' &&
+        scenario !== 'duplicate' &&
+        scenario !== 'recovery'
+      )
         return json(400, { error: 'Unknown scenario' });
       return json(202, { id: start(scenario) });
     }
