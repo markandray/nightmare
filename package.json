@@ -19,6 +19,25 @@
     "dashboard": "node src/dashboard.ts",
     "overnight": "node src/overnight.ts",
     "investigate": "node src/investigate.ts",
-    "evidence": "node src/export.ts"
-  }
+    "evidence": "node src/export.ts",
+    "checkout": "node src/checkout.ts",
+    "prepack": "node scripts/pack-ci.mjs"
+  },
+  "bin": {
+    "nightmare-checkout": "dist/checkout.js"
+  },
+  "files": [
+    "dist/checkout.js",
+    "dist/checkout-ci.js",
+    "dist/durability.js",
+    "dist/lab.js",
+    "dist/discovery.js",
+    "dist/experiment.js",
+    "dist/recovery.js",
+    "dist/mooncart.js",
+    "dist/mooncart-stock.js",
+    "dist/mooncart-recovery.js",
+    "docs/checkout-ci.md",
+    "examples/*-candidate.ts"
+  ]
 }
