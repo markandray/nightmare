@@ -162,8 +162,20 @@ async function replay(id: string) {
 }
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/explorer.js', ['explorer.js', 'text/javascript']],
+  ['/timeline.js', ['timeline.js', 'text/javascript']],
+  ['/explorer.css', ['explorer.css', 'text/css']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
+]);
+// Only the curated, committed package is accessible here. Never resolve request paths.
+const recordings = new Map([
+  ['/night01', ['night01/batches.jsonl', 'application/x-ndjson']],
+  ['/night-summary', ['night01/README.md', 'text/plain']],
+  ['/before', ['repair/attempt-1.ts.txt', 'text/plain']],
+  ['/after', ['repair/attempt-2.ts.txt', 'text/plain']],
+  ['/repair.mp4', ['repair/Nightmare-Tirion.mp4', 'video/mp4']],
+  ['/recovery.mp4', ['recovery/Nightmare-recovery.mp4', 'video/mp4']],
 ]);
 const port = Number(process.env.PORT || 4317);
 function sameOrigin(origin: string | undefined, host: string | undefined) {
@@ -189,6 +201,12 @@ const server = createServer(async (req, res) => {
     return json(403, { error: 'Local access only' });
   try {
     if (req.method === 'GET' && url === '/schedules') return json(200, schedules());
+    const recording = recordings.get(url);
+    if (req.method === 'GET' && recording) {
+      const data = readFileSync(join('evidence', recording[0]));
+      res.writeHead(200, { 'Content-Type': recording[1], 'Content-Length': data.length });
+      return res.end(data);
+    }
     const asset = assets.get(url);
     if (req.method === 'GET' && asset) {
       res.setHeader('Content-Type', asset[1] + '; charset=utf-8');

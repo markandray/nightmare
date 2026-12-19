@@ -7,6 +7,8 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="app.js"></script>
+  <link rel="stylesheet" href="explorer.css">
+  <script type="module" src="explorer.js"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -35,6 +37,58 @@
     <span id="connection" role="status">Connecting</span>
   </nav></header>
   <main class="wrap">
+    <div class="switcher">
+      <a href="#results"><svg><use href="#layers"/></svg>Overnight results</a>
+      <a href="#live"><svg><use href="#pulse"/></svg>Live workspace</a>
+    </div>
+    <section id="results" hidden aria-label="Recorded overnight results">
+      <div class="stripe"><div><div class="kicker">OMEGA &nbsp; / &nbsp; NIGHT01 &nbsp; / &nbsp; 18 DEC 2026 UTC</div>
+        <h1>Overnight results</h1></div>
+        <a href="/night01" download="night01.jsonl">Download ledger ↓</a>
+      </div>
+      <p id="loading" role="status">Reading Omega checkpoints…</p>
+      <div id="data" hidden>
+        <div id="stats" class="card"></div>
+        <div class="split">
+          <section class="card sheet">
+            <div class="stripe"><h2><svg><use href="#pulse"/></svg>Investigation timeline</h2>
+              <select id="filter" aria-label="Filter timeline by scenario">
+                <option value="">All scenarios</option><option value="duplicate">Duplicate payment</option>
+                <option value="stock">Stock oversell</option><option value="recovery">Checkout recovery</option>
+              </select>
+            </div>
+            <div id="scope"></div>
+            <div id="bars" aria-label="Batch starts by time"></div>
+            <div id="axis"></div>
+            <div class="stripe key"><span>UTC · Select a bar to inspect its batches</span><button id="incident">◆ Incomplete · #4114</button></div>
+          </section>
+          <section class="card sheet inspector">
+            <div class="stripe"><h2 id="batch"></h2><span id="verdict"></span></div>
+            <div id="facts"></div>
+            <p id="explain"></p>
+            <div class="stripe"><button id="prev">← Previous</button><button id="next">Next batch →</button></div>
+          </section>
+        </div>
+        <section class="card sheet ledger">
+          <div class="stripe"><h2>Batch ledger</h2>
+            <form id="jump"><input required type="number" id="lookup" aria-label="Batch index" placeholder="Batch ID" min="0"><button>Go</button></form>
+          </div>
+          <div id="rows"></div>
+          <div class="stripe"><button id="earlier">← Earlier</button><span id="range"></span><button id="later">Later →</button></div>
+          <details><summary>Selected batch · Omega event log</summary><pre id="trace"></pre></details>
+        </section>
+      </div>
+      <section class="card sheet demo">
+        <div class="kicker">SEPARATE TRIAL &nbsp; / &nbsp; SEED 421</div>
+        <h2>One Tirion request fixed the duplicate payment</h2>
+        <p>After four orders, retries slipped through. Omega reduced nine deliveries to five and sent the failed case to Tirion.</p>
+        <div class="patch"><div>Before · 23 of 62 checks failed<code id="before"></code></div>
+          <div>After · 63 repair checks and 30 verification checks passed<code id="after"></code></div></div>
+        <p>Review stayed blocked. The SonarQube gate covered different code.</p>
+        <div class="films"><a href="/repair.mp4">▶ Watch repair · 24s</a><a href="/recovery.mp4">▶ Checkpoint recovery</a></div>
+      </section>
+    </section>
+    <div id="live">
     <div class="toolbar">
       <h1>Mission control</h1><span id="status" class="badge" hidden></span>
       <div class="actions">
@@ -73,6 +127,7 @@
       <p id="counts"></p><p id="clock"></p>
       <details><summary>Consolidated morning report</summary><pre></pre></details>
     </section>
+    </div>
   </main>
   <template id="panel">
     <article>

@@ -326,29 +326,32 @@ $('#start').onclick = async () => {
   }
 };
 render();
-const stream = new EventSource('/events');
-stream.onopen = () => {
-  connected = true;
-  label($('#connection'), 'Connected', 'good');
-  updateStart();
-};
-stream.onerror = () => {
-  connected = false;
-  label($('#connection'), stream.readyState === EventSource.CLOSED ? 'Disconnected' : 'Reconnecting', 'bad');
-  updateStart();
-};
-stream.onmessage = event => {
-  try {
-    const snapshot = JSON.parse(event.data);
-    if (!Array.isArray(snapshot.runs)) throw Error('Missing runs');
-    runs = snapshot.runs;
-    received = true;
-    if (waiting && !current()) return render();
-    selectRun(current()?.id ?? runs.find(item => item.status === 'completed')?.id ?? runs[0]?.id);
-  } catch (error) {
-    label($('#notice'), `Could not display run data: ${error.message}`, 'bad');
-  }
-};
+function connectLive() {
+  const stream = new EventSource('/events');
+  stream.onopen = () => {
+    connected = true;
+    label($('#connection'), 'Connected', 'good');
+    updateStart();
+  };
+  stream.onerror = () => {
+    connected = false;
+    label($('#connection'), stream.readyState === EventSource.CLOSED ? 'Disconnected' : 'Reconnecting', 'bad');
+    updateStart();
+  };
+  stream.onmessage = event => {
+    try {
+      const snapshot = JSON.parse(event.data);
+      if (!Array.isArray(snapshot.runs)) throw Error('Missing runs');
+      runs = snapshot.runs;
+      received = true;
+      if (waiting && !current()) return render();
+      selectRun(current()?.id ?? runs.find(item => item.status === 'completed')?.id ?? runs[0]?.id);
+    } catch (error) {
+      label($('#notice'), `Could not display run data: ${error.message}`, 'bad');
+    }
+  };
+  return stream;
+}
 
 const schedulePicker = $('#schedule');
 let historyRows = [];
@@ -372,9 +375,9 @@ function showSchedule() {
   $('#overnight pre').textContent = row.report || 'Awaiting first report';
 }
 schedulePicker.onchange = showSchedule;
-async function loadSchedules() {
+async function loadSchedules(signal) {
   try {
-    const response = await fetch('/schedules', { cache: 'no-store' });
+    const response = await fetch('/schedules', { cache: 'no-store', signal });
     if (!response.ok) throw Error();
     historyRows = await response.json();
     $('#overnight').hidden = !historyRows.length;
@@ -387,7 +390,30 @@ async function loadSchedules() {
   } catch {
     $('#clock').textContent = 'Schedule unavailable. Showing last saved data.';
   } finally {
-    setTimeout(loadSchedules, 5000);
+    if (!signal.aborted) setTimeout(pollSchedules, 5000, signal);
   }
 }
-loadSchedules().catch(error => console.error("Schedule polling stopped", error));
+function pollSchedules(signal) {
+  if (!signal.aborted) loadSchedules(signal).catch(error => console.error('Schedule polling stopped', error));
+}
+
+let liveStream, polling;
+function syncWorkspace() {
+  liveStream?.close();
+  polling?.abort();
+  connected = received = false;
+  updateStart();
+  const live = location.hash === '#live';
+  $('#openHistory').hidden = !live;
+  $('#openReport').hidden = !live;
+  if (live) {
+    label($('#connection'), 'Connecting');
+    liveStream = connectLive();
+    polling = new AbortController();
+    pollSchedules(polling.signal);
+  } else {
+    label($('#connection'), 'Recorded run', 'active');
+  }
+}
+window.addEventListener('hashchange', syncWorkspace);
+syncWorkspace();

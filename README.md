@@ -30,6 +30,14 @@ Omega ran MoonCart from December 18, 2026 at 17:21:57.024 UTC through 23:21:59.8
 
 In a **separate intentional trial**, a payment retry created a fifth order after four distinct payments. Omega reduced nine deliveries to five and sent one request to Tirion. The patch removed the four-order limit on duplicate detection. Docker passed all 63 repair checks and 30 verification checks. Omega withheld review readiness because the SonarQube result covered different code.
 
+## Explore the recorded shift
+
+After installing dependencies, run `npm run dashboard` and open [Overnight results](http://127.0.0.1:4317/). The explorer reads the committed Omega ledger locally. No Docker, model calls or fresh overnight run are needed to inspect the recording.
+
+- Start at **#4114**, open the Omega event log, then choose **Next batch** to see the independent pass at #4115.
+- Filter by checkout scenario. Each bar counts batch starts in one of 72 equal time windows. Select a bar or use the left and right arrow keys. Enter a batch ID to jump across scenarios.
+- Compare Tirion's before and after handlers in the separate trial. Switch to **Live workspace** for run history, local reports and interactive replays.
+
 ## Quick start
 
 Use Node.js 24 and npm on macOS or Linux. The first demo runs without Docker, network access after installation, or model credentials.
