@@ -1,0 +1,43 @@
+*{box-sizing:border-box}
+body{margin:0;color:#f6f6ff;background:radial-gradient(ellipse at 70% 0,#231f43,transparent 48%),#0a0c15;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(92%,890px);margin:42px auto}
+header,.bar>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header,.tag{font:600 12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.09em;color:#baa7ff;text-transform:uppercase}
+h1,h2{line-height:1.1;letter-spacing:-.04em}
+h1{font-size:clamp(30px,4vw,46px);margin:24px 0}
+h2{font-size:clamp(24px,3vw,32px);margin:12px 0}
+section,.method{padding:clamp(16px,4vw,32px);background:#131626;border:1px solid #32374f;border-radius:20px;margin:18px 0}
+.trial{background:linear-gradient(115deg,#1d203c,#11182b)}
+p,small,span{color:#bac2db}
+p{margin:10px 0 20px}
+small{display:block;margin-top:18px}
+.bar{display:grid;grid-template-columns:205px 1fr 80px;gap:20px;align-items:center;margin:12px 0}
+.track{background:#383952;border-radius:8px;overflow:hidden}
+.track div{height:13px;background:#ffad89;border-radius:8px}
+.bar+.bar .track div{background:#63e2bf}
+strong{text-align:right;font-size:20px}
+.gain,.bar+.bar strong{color:#6defc9}
+.gain{font-size:14px;font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.metrics div{background:#0c1020;border-radius:12px;padding:14px}
+.metrics span,summary span{font-size:13px}
+.metrics b{display:block;font-size:21px}
+i,a{color:#c8b4ff}
+summary{cursor:pointer;font-weight:650;padding:16px 0}
+summary::marker{color:#bdaaff}
+summary span{float:right;font-weight:500}
+details{border-top:1px solid #36394f}
+details p{font-size:14px;margin:0 0 14px}
+details .metrics{margin-bottom:16px}
+.method{padding-block:4px}
+.method[open]{padding-bottom:20px}
+@media(max-width:680px){
+main{margin:22px auto}
+header{font-size:10px}
+.bar{grid-template-columns:1fr 68px;gap:6px}
+.track{grid-column:1/-1;grid-row:2}
+.metrics{grid-template-columns:1fr;gap:6px}
+.metrics div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px}
+.metrics b{font-size:15px;text-align:right}
+summary span{float:none;display:block}
+}

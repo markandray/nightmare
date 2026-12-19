@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="684" viewBox="0 0 1200 684" role="img" aria-labelledby="title desc">
+<title id="title">Nightmare checkout investigation architecture</title>
+<desc id="desc">Omega selects seeded checkout traces and requests Docker replays. A failed candidate or matching Sonar issue can lead to a Tirion repair and retest. Holdouts and exact revision checks precede human review. Mission Control and the evidence exporter read local records.</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#16172d"/><stop offset="1" stop-color="#090d18"/></linearGradient>
+  <marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#a69cde"/></marker>
+  <style>
+    text{font-family:system-ui,sans-serif;fill:#f5f4ff;font-size:21px;font-weight:650}
+    .note{fill:#bcc3d8;font-size:17px;font-weight:400}
+    .cap{font:600 14px monospace;letter-spacing:2px;fill:#bfadff}
+    .box{fill:#191e32;stroke:#424962;stroke-width:1.5}
+    .flow{fill:none;stroke:#a69cde;stroke-width:2;marker-end:url(#end)}
+  </style>
+</defs>
+<rect width="1200" height="684" rx="22" fill="url(#bg)"/>
+<path d="M67 37a24 24 0 1 0 19 36A23 23 0 0 1 67 37" fill="#bbadff"/>
+<text x="108" y="67" style="font-size:31px">Nightmare</text>
+<text x="1152" y="63" text-anchor="end" class="cap">MOONCART  /  INVESTIGATION FLOW</text>
+<path d="M48 99H1152" stroke="#343951"/>
+<g transform="translate(48 135)">
+<rect class="box" width="310" height="136" rx="14"/>
+<text x="22" y="34" class="cap">01  /  OMEGA</text>
+<text x="22" y="67">Choose a workload</text>
+<text x="22" y="97" class="note">Seeded traces and prior</text><text x="22" y="119" class="note">failures guide the next batch.</text>
+</g>
+<g transform="translate(445 135)">
+<rect class="box" width="310" height="136" rx="14"/>
+<text x="22" y="34" class="cap">02  /  DOCKER</text>
+<text x="22" y="67">Replay both handlers</text>
+<text x="22" y="97" class="note">Compare control and candidate</text><text x="22" y="119" class="note">with expected cart state.</text>
+</g>
+<g transform="translate(842 135)">
+<rect width="310" height="136" rx="14" fill="#27213e" stroke="#9a81ed"/>
+<text x="22" y="34" class="cap">03  /  TIRION</text>
+<text x="22" y="67">Propose a repair</text>
+<text x="22" y="97" class="note">Use a failing trace or matching</text><text x="22" y="119" class="note">finding within the call budget.</text>
+</g>
+<path class="flow" d="M358 201H442"/><path class="flow" d="M755 201H839"/>
+<path class="flow" d="M996 271V309H698V274"/>
+<text x="845" y="302" class="cap" text-anchor="middle">RETEST</text>
+<path class="flow" d="M600 271V350"/>
+<g transform="translate(48 353)">
+<rect class="box" width="310" height="133" rx="14"/>
+<text x="22" y="34" class="cap">SONARQUBE + GITHUB</text>
+<text x="22" y="67">Check the revision</text>
+<text x="22" y="96" class="note">PR head, analyzed commit,</text><text x="22" y="118" class="note">candidate hash and issues</text>
+</g>
+<path class="flow" d="M358 418H442"/>
+<g transform="translate(445 353)">
+<rect class="box" width="310" height="133" rx="14"/>
+<text x="22" y="34" class="cap">04  /  OMEGA</text>
+<text x="22" y="67">Decide readiness</text>
+<text x="22" y="96" class="note">Check unseen holdouts and</text><text x="22" y="118" class="note">require matching gate evidence.</text>
+</g>
+<path class="flow" d="M755 418H839"/>
+<g transform="translate(842 353)">
+<rect width="310" height="133" rx="14" fill="#102c30" stroke="#40867f"/>
+<text x="22" y="34" class="cap" style="fill:#75e2c6">05  /  HUMAN REVIEW</text>
+<text x="22" y="67">Review or hold</text>
+<text x="22" y="96" class="note">A changed candidate needs</text><text x="22" y="118" class="note">fresh analysis before approval.</text>
+</g>
+<path class="flow" d="M600 486V536"/>
+<rect x="48" y="539" width="1104" height="104" rx="14" class="box"/>
+<text x="72" y="578" class="cap">LOCAL OMEGA RECORDS</text>
+<text x="72" y="610" class="note">Checkpoints and activity</text>
+<path class="flow" d="M330 592H405"/>
+<text x="438" y="578">Mission Control</text><text x="438" y="610" class="note">Live activity and failure replay</text>
+<path d="M773 562V620" stroke="#424962"/>
+<text x="810" y="578">Evidence export</text><text x="810" y="610" class="note">Filtered log, report and hashes</text>
+</svg>
