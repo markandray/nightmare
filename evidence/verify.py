@@ -2,7 +2,7 @@
 import hashlib
 import json
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -69,8 +69,9 @@ check(failed == [4114] and gates == dict(OK=6228, UNKNOWN=1), "outcomes")
 check((steps["docker"], steps["tirion"], inputs, checks, failures, repairs) ==
       (18685, 0, 398592, 193068, 0, 0), "ledger totals")
 summary = (ROOT / "night01/README.md").read_text().split("UTC window from ")[1].split()
-wall = (utc(summary[2].removesuffix(".")) - utc(summary[0])).total_seconds()
-check(wall == 21602.805 and round(active / 1000, 3) == 21383.439, "duration")
+elapsed = utc(summary[2].removesuffix(".")) - utc(summary[0])
+wall = elapsed.total_seconds()
+check(elapsed == timedelta(milliseconds=21602805) and round(active) == 21383439, "duration")
 print(f"night01: {wall}s, {active / 10 / wall:.2f}% active, {inputs:,} inputs, {checks:,} checks.")
 print(f"Local passes: {sum(counts.values()) - len(failed):,}. Incomplete: {failed}.")
 
