@@ -1,0 +1,68 @@
+{
+  "ledgerSHA256": "82db677ce3913dd1813f4491a0e69468cdb0fa83754f1fe01285ae22c76a4faa",
+  "excluded": [
+    4114
+  ],
+  "scores": {
+    "stock": {
+      "cases": 99648,
+      "before": {
+        "passed": 0,
+        "extraOrders": 1037726,
+        "excessDebits": 1037726
+      },
+      "after": {
+        "passed": 99648,
+        "extraOrders": 0,
+        "excessDebits": 0
+      },
+      "corrected": 99648,
+      "regressed": 0
+    },
+    "duplicate": {
+      "cases": 99648,
+      "before": {
+        "passed": 0,
+        "extraOrders": 956020,
+        "excessDebits": 956020
+      },
+      "after": {
+        "passed": 99648,
+        "extraOrders": 0,
+        "excessDebits": 0
+      },
+      "corrected": 99648,
+      "regressed": 0
+    },
+    "recovery": {
+      "cases": 99648,
+      "before": {
+        "passed": 0,
+        "extraOrders": 0,
+        "excessDebits": 475872
+      },
+      "after": {
+        "passed": 99648,
+        "extraOrders": 0,
+        "excessDebits": 0
+      },
+      "corrected": 99648,
+      "regressed": 0
+    }
+  },
+  "trial": {
+    "cases": 48,
+    "before": {
+      "passed": 25,
+      "extraOrders": 122,
+      "excessDebits": 122
+    },
+    "after": {
+      "passed": 48,
+      "extraOrders": 0,
+      "excessDebits": 0
+    },
+    "corrected": 23,
+    "regressed": 0
+  }
+}

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mission control · Nightmare</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="explorer.css">
+  <script type="module" src="explorer.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="history" viewBox="0 0 24 24"><path d="M3 5v5h5M3.5 10a9 9 0 1 1 1 7M12 7v5l3 2"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zm0 0v6h6M8 13h8m-8 4h6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6m-5.5 0a9 9 0 1 1 1 7"/></symbol>
+    <symbol id="inspect" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+    <symbol id="flask" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><path d="M12 8v5m0 3v.2M10.4 4 2 18q-1 2 2 2h16q3 0 2-2L13.6 4q-1.6-2.5-3.2 0Z"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M1 12h6l3-9 4 18 3-9h6"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+  </svg>
+  <header><nav class="wrap" aria-label="Main">
+    <strong><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" stroke="none" d="M24 2A18 18 0 1 0 38 26 15 15 0 0 1 24 2Z"/><path d="M12 20h7l3-7 4 13 3-8 2 2h8" stroke-width="2.3"/></svg>Nightmare</strong>
+    <span class="crumb">Mission Control</span>
+    <button id="openHistory"><svg><use href="#history"/></svg>Run history</button>
+    <button id="openReport"><svg><use href="#file"/></svg>Morning report</button>
+    <span id="connection" role="status">Connecting</span>
+  </nav></header>
+  <main class="wrap">
+    <div class="switcher">
+      <a href="#results"><svg><use href="#layers"/></svg>Overnight results</a>
+      <a href="#live"><svg><use href="#pulse"/></svg>Live workspace</a>
+    </div>
+    <section id="results" hidden aria-label="Recorded overnight results">
+      <div class="stripe"><div><div class="kicker">OMEGA &nbsp; / &nbsp; NIGHT01 &nbsp; / &nbsp; 18 DEC 2026 UTC</div>
+        <h1>Overnight results</h1></div>
+        <div class="films"><a href="/scorecard" target="_blank" rel="noopener">Reliability scorecard ↗</a><a href="/night01" download="night01.jsonl">Download ledger ↓</a>
+        <a class="dawn" href="/morning/recorded-night01" target="_blank" rel="noopener">☀ Morning report ↗</a></div>
+      </div>
+      <p id="loading" role="status">Reading Omega checkpoints…</p>
+      <div id="data" hidden>
+        <div id="stats" class="card"></div>
+        <div class="split">
+          <section class="card sheet">
+            <div class="stripe"><h2><svg><use href="#pulse"/></svg>Investigation timeline</h2>
+              <select id="filter" aria-label="Filter timeline by scenario">
+                <option value="">All scenarios</option><option value="duplicate">Duplicate payment</option>
+                <option value="stock">Stock oversell</option><option value="recovery">Checkout recovery</option>
+              </select>
+            </div>
+            <div id="scope"></div>
+            <div id="bars" aria-label="Batch starts by time"></div>
+            <div id="axis"></div>
+            <div class="stripe key"><span>UTC · Select a bar to inspect its batches</span><button id="incident">◆ Incomplete · #4114</button></div>
+          </section>
+          <section class="card sheet inspector">
+            <div class="stripe"><h2 id="batch" aria-live="polite">Batch details</h2><span id="verdict"></span></div>
+            <div id="facts"></div>
+            <p id="explain"></p>
+            <div class="stripe"><button id="prev">← Previous</button><button id="next">Next batch →</button></div>
+          </section>
+        </div>
+        <section class="card sheet ledger">
+          <div class="stripe"><h2>Batch ledger</h2>
+            <form id="jump"><input required type="number" id="lookup" aria-label="Batch index" placeholder="Batch ID" min="0"><button>Go</button></form>
+          </div>
+          <div id="rows"></div>
+          <div class="stripe"><button id="earlier">← Earlier</button><span id="range"></span><button id="later">Later →</button></div>
+          <details><summary>Selected batch · Omega event log</summary><pre id="trace"></pre></details>
+        </section>
+      </div>
+      <section class="card sheet demo">
+        <div class="kicker">SEPARATE TRIAL &nbsp; / &nbsp; SEED 421</div>
+        <h2>One Tirion request fixed the duplicate payment</h2>
+        <p>After four orders, retries slipped through. Omega reduced nine deliveries to five and sent the failed case to Tirion.</p>
+        <div class="patch"><div>Before · 23 of 62 checks failed<code id="before"></code></div>
+          <div>After · 63 repair checks and 30 verification checks passed<code id="after"></code></div></div>
+        <p>Review stayed blocked. The SonarQube gate covered different code.</p>
+        <div class="films"><a href="/repair.mp4">▶ Watch repair · 24s</a><a href="/recovery.mp4">▶ Checkpoint recovery</a></div>
+      </section>
+    </section>
+    <div id="live">
+    <div class="toolbar">
+      <h1>Mission control</h1><span id="status" class="badge" hidden></span>
+      <div class="actions">
+        <label class="picker"><svg><use href="#layers"/></svg><select id="run" aria-label="Select run" disabled><option>Loading runs…</option></select><svg><use href="#down"/></svg></label>
+        <label class="picker"><select id="scenario" aria-label="Scenario for next shift" title="Scenario for next shift"><option value="duplicate">Duplicate payment</option><option value="stock">Stock oversell</option><option value="recovery">Checkout recovery</option></select><svg><use href="#down"/></svg></label>
+        <button id="start" class="primary" disabled><svg><use href="#play"/></svg><span>Start shift</span></button>
+      </div>
+    </div>
+    <p id="notice" role="alert"></p>
+    <ol id="workflow" class="card" aria-label="Shift workflow"></ol>
+    <div class="layout">
+      <section class="card replay">
+        <div class="head"><h2><svg><use href="#history"/></svg>Failure replay</h2><span class="tag">MoonCart</span></div>
+        <p class="intro">Replay the same payment across multiple deliveries. Only one order should be created.</p>
+        <div class="panels"></div>
+        <div class="deliveries"><label for="count"><span id="unit">Deliveries</span> <output for="count" id="amount">5</output></label><span>2</span><input type="range" id="count" min="2" max="10" value="5"><span>10</span></div>
+        <div class="transport">
+          <button id="replay" class="primary" disabled><svg><use href="#play"/></svg><span>Replay</span></button>
+          <button id="toggle" aria-label="Pause" title="Pause" disabled><svg><use href="#pause"/></svg></button>
+          <button id="restart" aria-label="Reset" title="Reset" disabled><svg><use href="#reset"/></svg></button>
+          <span id="step" role="status"></span>
+          <label class="picker"><select id="speed" aria-label="Replay speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><svg><use href="#down"/></svg></label>
+        </div>
+        <p id="message" role="status"></p>
+      </section>
+      <section class="card activity">
+        <div class="head"><h2><svg><use href="#pulse"/></svg>Live activity</h2><span id="total"></span></div>
+        <ol id="feed" aria-label="Run events, newest first"></ol>
+      </section>
+    </div>
+    <section class="card" id="overnight" hidden>
+      <div class="toolbar"><h2>Overnight schedule</h2>
+        <label class="picker"><select id="schedule" aria-label="Saved schedule"></select><svg><use href="#down"/></svg></label>
+      </div>
+      <progress aria-label="Completed slots"></progress>
+      <p id="counts"></p><p id="clock"></p>
+      <a id="savedBrief" hidden target="_blank" rel="noopener">Open morning report ↗</a>
+      <details><summary>Consolidated morning report</summary><pre></pre></details>
+    </section>
+    </div>
+  </main>
+  <template id="panel">
+    <article>
+      <div class="head"><h3>Replay result</h3><span class="badge"></span></div>
+      <div class="metric"><b>—</b><span>orders created</span></div>
+      <div class="tiles"></div>
+      <div class="stock"><span>Inventory remaining</span><strong></strong></div>
+      <div class="meter"></div>
+    </article>
+  </template>
+  <dialog aria-labelledby="title">
+    <div class="head"><h2 id="title">Shift details</h2><form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form></div>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>
