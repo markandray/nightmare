@@ -358,6 +358,9 @@ let historyRows = [];
 function showSchedule() {
   const row = historyRows.find(item => item.id === schedulePicker.value);
   if (!row) return;
+  const reportLink = $('#savedBrief');
+  reportLink.hidden = !row.finished || !row.adaptive || !!row.pending;
+  reportLink.href = '/morning/' + encodeURIComponent(row.id);
   const bar = $('#overnight progress');
   bar.max = row.total;
   bar.value = row.completed;

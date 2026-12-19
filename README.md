@@ -38,6 +38,12 @@ After installing dependencies, run `npm run dashboard` and open [Overnight resul
 - Filter by checkout scenario. Each bar counts batch starts in one of 72 equal time windows. Select a bar or use the left and right arrow keys. Enter a batch ID to jump across scenarios.
 - Compare Tirion's before and after handlers in the separate trial. Switch to **Live workspace** for run history, local reports and interactive replays.
 
+### Morning report
+
+Choose **Morning report** on Overnight results to open the one-page handoff for night01. Use your browser’s Print → Save as PDF for a shareable copy. The report distinguishes an interrupted investigation from failed checkout observations and labels the later diagnostic replay separately.
+
+Omega writes `morning.html` beside `morning.md` when a new adaptive schedule finishes. In Live workspace, select a finished adaptive schedule and choose **Open morning report**. Generation uses the saved rows with no additional model requests. The first action prioritizes failed batches, blocked reviews, failing inputs and verified repairs in that order. See the detailed Markdown report for the full action list. Existing run artifacts stay unchanged.
+
 ## Quick start
 
 Use Node.js 24 and npm on macOS or Linux. The first demo runs without Docker, network access after installation, or model credentials.

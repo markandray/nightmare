@@ -1,3 +1,4 @@
+import { brief } from './brief.ts';
 import { exportEvidence } from './evidence.ts';
 import {
   stopReason,
@@ -390,6 +391,8 @@ async function schedule() {
     state.reason = 'Deadline reached';
   }
   checkpoint(state);
+  if (state.batches && state.finished && !state.pending)
+    save(join(root, 'morning.html'), brief(id, state));
   if (state.export && state.finished && state.rows.length && !state.pending)
     console.log(exportEvidence(id));
   setOutcome(state);

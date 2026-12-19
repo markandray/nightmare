@@ -1,3 +1,5 @@
+import { recordedBrief } from './recorded-brief.ts';
+import { brief } from './brief.ts';
 import { createServer, type ServerResponse } from 'node:http';
 import { recentRuns } from "./recent.ts";
 import { statSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -201,6 +203,15 @@ const server = createServer(async (req, res) => {
     return json(403, { error: 'Local access only' });
   try {
     if (req.method === 'GET' && url === '/schedules') return json(200, schedules());
+    if (req.method === 'GET' && url.startsWith('/morning/')) {
+      const id = url.slice('/morning/'.length);
+      if (!valid(id)) return json(404, { error: 'Unknown schedule' });
+      const html = id === 'recorded-night01'
+        ? recordedBrief()
+        : brief(id, snapshots(join('runs/overnight', id)).read());
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(html);
+    }
     const recording = recordings.get(url);
     if (req.method === 'GET' && recording) {
       const data = readFileSync(join('evidence', recording[0]));

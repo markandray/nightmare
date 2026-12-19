@@ -71,3 +71,5 @@ body {background:radial-gradient(ellipse at 72% 0,#221c424f,transparent 60%),var
 #openHistory[hidden] ~ #connection{margin-left:auto;border:0;padding:0}
 #live,#results{scroll-margin-top:170px}
 @media(max-width:600px){nav:has(#openHistory[hidden]){padding-bottom:12px}}
+#results a.dawn{padding:10px 16px;background:#fdd9a9;color:#291b2c;border-radius:10px}
+#savedBrief{color:var(--violet)}
