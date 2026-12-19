@@ -76,6 +76,20 @@ From a Git checkout on macOS or Linux with Docker ready and Git at `/usr/bin/git
 
 Inspect the printed `runs/crew/probe-<UUID>/` directory. The workload, control, checks-1, optional checks-2, verification and quality JSON files preserve the inputs, observations and point-in-time review. Replay a standalone batch by using the same seed, scenario, code and candidate. For a scheduled batch the saved workload is authoritative because earlier keys are excluded. Model replies and remote checks may change. The dashboard's animated replay covers the fixed suite.
 
+### Verify an open pull request
+
+Check out the head commit of a trusted branch in markandray/nightmare targeting main. With Docker running, replace 27 with the actual PR number and run:
+
+```sh
+npm run investigate -- duplicate 421 0 --pr 27
+```
+
+Repeat with stock and recovery for all three scenarios. The zero budget disables repair calls. Omit the PR flag for main. Each command starts a fresh Omega probe and writes its own quality.json. Use NIGHTMARE_GH=1 for authenticated GitHub reads.
+
+Omega checks SonarQube's PR analysis twice around the candidate and issue reads. It checks the open PR head against local HEAD, the candidate hash against GitHub, and replay and SonarCloud Code Analysis against their GitHub app IDs. Pending analysis, changed code, findings or unavailable checks block readiness. Rerun with the latest commit after checks complete. A draft can be evaluated but cannot merge until marked ready.
+
+The main branch ruleset requires an up-to-date PR and both app checks. It blocks deletion and force pushes. No approving review count is required for this solo project. GitHub controls merges. The local Omega decision is advisory and does not push or merge code.
+
 ### Overnight scheduler
 
 Run `npm run overnight -- night01` with Docker ready and the computer awake. On macOS, `caffeinate -i npm run overnight -- night01` prevents idle sleep while the command runs. Keep the lid open. The default starts the next batch immediately after the previous one. It stops at the six-hour deadline, the batch budget (default 43,200, maximum 86,400), three consecutive execution errors, less than 2 GiB free on the evidence volume, or six successful batches with no fresh inputs, coverage gains or failures. An in-flight batch can finish after the deadline. One Omega workflow runs at a time with serial one-CPU Docker checks and two Tirion requests by default. Gate snapshots are reused for up to ten minutes per commit, file and candidate hash. Check the live gate before approving a repair.

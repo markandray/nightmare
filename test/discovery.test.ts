@@ -224,3 +224,59 @@ test('investigation CLI rejects the old caller-supplied path before creating a r
   assert.match(cli.stderr, /Usage: npm run investigate/);
   assert.notEqual(cli.status, 0);
 });
+
+test('PR inspection binds Sonar findings, candidate, GitHub head and required app checks', async t => {
+  const { createHash } = await import('node:crypto');
+  const hash = createHash('sha256').update(sample).digest('hex');
+  const repo = { full_name: 'markandray/nightmare' };
+  const pull = { state: 'open', head: { sha, repo }, base: { ref: 'main', repo } };
+  const analysis = {
+    key: '27', base: 'main', commit: { sha }, analysisDate: '2026-12-20T00:00:00Z',
+    status: { qualityGateStatus: 'OK' },
+  };
+  const runs = [
+    { name: 'replay', app: { id: 15368 } },
+    { name: 'SonarCloud Code Analysis', app: { id: 12526 } },
+  ].map(run => ({ ...run, head_sha: sha, status: 'completed', conclusion: 'success' }));
+  const issues = [issue];
+  t.mock.method(globalThis, 'fetch', async (url: URL) => {
+    const route = url.pathname;
+    if (route.endsWith('/list')) return Response.json({ pullRequests: [analysis] });
+    if (route.endsWith('/issues/search')) {
+      assert.equal(url.searchParams.get('pullRequest'), '27');
+      assert.equal(url.searchParams.has('branch'), false);
+      return Response.json({ issues, paging: { pageIndex: 1, pageSize: 100, total: issues.length } });
+    }
+    if (route.endsWith('/pulls/27')) return Response.json(pull);
+    if (route.endsWith('/commits/' + sha + '/check-runs'))
+      return Response.json({ total_count: runs.length, check_runs: runs });
+    assert.equal(url.searchParams.get('ref'), sha);
+    return Response.json({
+      type: 'file', encoding: 'base64', content: Buffer.from(sample).toString('base64'),
+      size: Buffer.byteLength(sample),
+    });
+  });
+  const inspect = () => inspectGate(sha, file, hash, '27');
+  const date = analysis.analysisDate;
+  analysis.analysisDate = '';
+  assert.match((await inspect()).reason, /analysis pending/);
+  analysis.analysisDate = date;
+  const finding = await inspect();
+  assert.equal(finding.ready, false);
+  assert.deepEqual(finding.issues, issues);
+  issues.pop();
+  assert.equal((await inspect()).ready, true);
+  runs[0].status = 'queued';
+  assert.equal((await inspect()).ready, false);
+  runs[0].status = 'completed';
+  runs[1].app.id = 1;
+  assert.equal((await inspect()).ready, false);
+  runs[1].app.id = 12526;
+  pull.head.sha = '2'.repeat(40);
+  assert.match((await inspect()).reason, /SHA mismatch/);
+  pull.head.sha = sha;
+  pull.state = 'closed';
+  assert.match((await inspect()).reason, /not open/);
+  analysis.commit.sha = '3'.repeat(40);
+  assert.match((await inspect()).reason, /does not match/);
+});
