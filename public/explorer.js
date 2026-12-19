@@ -154,7 +154,7 @@ function view() {
   const live = location.hash==='#live';
   if (!live && !loaded) {
     loaded = true;
-    load();
+    void load(); // load handles failures in the results panel.
   }
   el('results').hidden=live;
   el('live').hidden=!live;
