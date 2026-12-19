@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-18T12:13:46.069Z","variant":"baseline","orders":3,"inventory":7,"passed":false}
+{"timestamp":"2026-12-18T12:13:56.175Z","variant":"reference","orders":1,"inventory":9,"passed":true}

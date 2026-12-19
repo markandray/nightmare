@@ -8,6 +8,28 @@ Built for [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightsh
 
 [Quick start](#quick-start) · [Architecture](#architecture) · [Operations](docs/operations.md) · [Evidence guide](docs/evidence.md) · [GitHub Actions](https://github.com/markandray/nightmare/actions) · [SonarQube Cloud](https://sonarcloud.io/dashboard?id=markandray_nightmare)
 
+## Overnight results
+
+**6 h 00 m 02.805 s · 6,228 of 6,229 batches passed locally · 398,592 unique inputs**
+
+Omega ran MoonCart from December 18, 2026 at 17:21:57.024 UTC through 23:21:59.829 UTC on [revision 1e3e62c](https://github.com/markandray/nightmare/commit/1e3e62c). The scheduler reached its deadline. It spent 98.98% of wall time investigating and made zero live Tirion requests. It tested previously generated candidates throughout the run.
+
+| Scenario | Batches | Local passes |
+| --- | ---: | ---: |
+| Duplicate payment | 2,076 | 2,076 |
+| Stock oversell | 2,077 | 2,076 |
+| Interrupted checkout | 2,076 | 2,076 |
+
+**One incomplete batch.** Docker verification was unavailable during the control step of stock batch 4114. Omega continued with 4115. The scheduler returned exit code 1 after exporting evidence because one batch failed. The saved inputs passed a separate replay against the stock candidate. The original result stands.
+
+[Evidence and verification](evidence/README.md) · [Overnight summary](evidence/night01/README.md) · [Batch 4114 investigation](evidence/README.md#batch-4114)
+
+## Watch a repair
+
+[Watch the 24-second Tirion repair](evidence/repair/Nightmare-Tirion.mp4) · [Compare the handlers](evidence/README.md#tirion-repair) · [Watch checkpoint recovery](evidence/recovery/Nightmare-recovery.mp4)
+
+In a **separate intentional trial**, a payment retry created a fifth order after four distinct payments. Omega reduced nine deliveries to five and sent one request to Tirion. The patch removed the four-order limit on duplicate detection. Docker passed all 63 repair checks and 30 verification checks. Omega withheld review readiness because the SonarQube result covered different code.
+
 ## Quick start
 
 Use Node.js 24 and npm on macOS or Linux. The first demo runs without Docker, network access after installation, or model credentials.
@@ -56,12 +78,6 @@ Recovery restores a serialized cart at a known interruption point. This tests ch
 3. **Repair.** A failing candidate or matching SonarQube issue can trigger a [Tirion request](src/decision.ts). Omega can [reduce a trace](src/shrink.ts) and test neighboring inputs. The default scheduler reserves at most two requests across the whole window. Healthy runs may use none.
 4. **Review.** Local verification and review readiness are separate. The [quality client](src/quality.ts) checks issue status, gate, PR head, analyzed revision and candidate bytes. An unreviewed change stays blocked. The integration currently targets [PR 1](https://github.com/markandray/nightmare/pull/1). Forks can run local checks. No workflow automatically merges a repair.
 5. **Explain.** [Mission Control](public/app.js) streams events. The [morning report](src/morning.ts) separates observed failures, verified changes, outstanding risks and review actions. The [exporter](src/evidence.ts) prepares selected evidence for publication.
-
-## Measured results
-
-The development endurance trial at [864573c](https://github.com/markandray/nightmare/commit/864573c) ran for **15 minutes and 1 second**. All 381 batches passed locally, with 127 batches per scenario, 24,384 unique generated inputs, 1,143 Docker launches and zero Tirion dispatches. The trial exercised the scheduler and existing repairs. It did not establish six hours of unattended operation.
-
-In a separate intentional trial, the checkout stopped recognizing retries after four orders. Omega reduced a nine-step failure to five. The generated correction passed local checks, and the review decision stayed blocked because the analyzed bytes differed.
 
 ## Pull the plug
 

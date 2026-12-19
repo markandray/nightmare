@@ -1,0 +1,36 @@
+{"time":"2026-12-19T00:37:35.319Z","step":"architecture.started"}
+{"time":"2026-12-19T00:37:35.320Z","step":"architecture.saved"}
+{"time":"2026-12-19T00:37:35.373Z","step":"experiment.started"}
+{"time":"2026-12-19T00:37:35.373Z","step":"workload.started"}
+{"time":"2026-12-19T00:37:35.423Z","step":"workload.saved"}
+{"time":"2026-12-19T00:37:35.424Z","step":"observed","result":{"deliveries":2,"invariant":"Each distinct payment ID creates one order and removes one inventory item per cart. Retries change nothing.","expected":{"orders":1,"inventory":9},"baseline":{"orders":2,"inventory":8,"passed":false}}}
+{"time":"2026-12-19T00:37:35.424Z","step":"experiment.saved"}
+{"time":"2026-12-19T00:37:35.432Z","step":"repair.started"}
+{"time":"2026-12-19T00:37:35.432Z","step":"control.started"}
+{"time":"2026-12-19T00:37:35.433Z","step":"docker"}
+{"time":"2026-12-19T00:37:36.860Z","step":"control.saved"}
+{"time":"2026-12-19T00:37:36.861Z","step":"checks-1.started"}
+{"time":"2026-12-19T00:37:36.861Z","step":"docker"}
+{"time":"2026-12-19T00:37:37.763Z","step":"checks-1.saved"}
+{"time":"2026-12-19T00:37:37.763Z","step":"candidate","attempt":1,"passed":false}
+{"time":"2026-12-19T00:37:37.763Z","step":"quality.started"}
+{"time":"2026-12-19T00:37:40.843Z","step":"quality.saved"}
+{"time":"2026-12-19T00:37:40.844Z","step":"reduction.started"}
+{"time":"2026-12-19T00:37:40.845Z","step":"shrink-1.started"}
+{"time":"2026-12-19T00:37:40.845Z","step":"docker"}
+{"time":"2026-12-19T00:37:41.556Z","step":"shrink-1.saved"}
+{"time":"2026-12-19T00:37:41.556Z","step":"shrink-2.started"}
+{"time":"2026-12-19T00:37:41.557Z","step":"docker"}
+{"time":"2026-12-19T00:37:42.357Z","step":"shrink-2.saved"}
+{"time":"2026-12-19T00:37:42.358Z","step":"reduction.saved"}
+{"time":"2026-12-19T00:37:42.358Z","step":"triage","issues":[],"key":"48a02ee433701891fe3aab3185d22b68f3f99f38d424dde1520e0818f42603d5","failedCase":"95edabe04aabbb51d523a08c87eab7fddcdd039062892e72545d85640bf1ec1b"}
+{"time":"2026-12-19T00:37:42.360Z","step":"tirion","role":"Tirion repair","key":"48a02ee433701891fe3aab3185d22b68f3f99f38d424dde1520e0818f42603d5"}
+{"time":"2026-12-19T00:37:53.366Z","step":"checks-2.started"}
+{"time":"2026-12-19T00:37:53.366Z","step":"docker"}
+{"time":"2026-12-19T00:37:54.135Z","step":"checks-2.saved"}
+{"time":"2026-12-19T00:37:54.135Z","step":"candidate","attempt":2,"passed":true}
+{"time":"2026-12-19T00:37:54.136Z","step":"repair.saved"}
+{"time":"2026-12-19T00:37:54.138Z","step":"verification.started"}
+{"time":"2026-12-19T00:37:54.138Z","step":"docker"}
+{"time":"2026-12-19T00:37:54.804Z","step":"readiness","ready":false,"decision":"Quality gate belongs to a different candidate.","gate":"OK","issues":0}
+{"time":"2026-12-19T00:37:54.805Z","step":"verification.saved"}
