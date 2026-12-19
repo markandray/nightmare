@@ -143,29 +143,31 @@ test(
   },
 );
 
-test('Sonar response parser binds issues, live PR head and exact bytes, failing closed on outage', async (t) => {
+test('Sonar response parser binds issues, live main head and exact bytes, failing closed on outage', async (t) => {
   const { createHash } = await import('node:crypto');
   const hash = createHash('sha256').update(sample).digest('hex');
+  let revision = sha;
+  let changed = false;
+  let sequence = 0;
+  let gate = 'ERROR';
   let head = sha;
   let findings = [issue];
   const request = t.mock.method(globalThis, 'fetch', async (url: URL) => {
-    if (url.pathname.endsWith('/list'))
-      return Response.json({
-        pullRequests: [
-          {
-            key: '1',
-            commit: { sha },
-            status: { qualityGateStatus: findings.length ? 'ERROR' : 'OK' },
-          },
-        ],
-      });
+    if (url.hostname === 'sonarcloud.io' && url.pathname.endsWith('/search'))
+      assert.equal(url.searchParams.get('branch'), 'main');
+    if (url.pathname.endsWith('/project_analyses/search'))
+      return Response.json({ analyses: [{ key: changed ? String(sequence++) : '0', revision }] });
+    if (url.pathname.endsWith('/project_status')) {
+      assert.equal(url.searchParams.get('analysisId'), '0');
+      return Response.json({ projectStatus: { status: gate } });
+    }
     if (url.pathname.endsWith('/search'))
       return Response.json({
         paging: { pageIndex: 1, pageSize: 100, total: findings.length },
         issues: findings,
       });
-    if (url.pathname.endsWith('/pulls/1'))
-      return Response.json({ state: 'open', head: { sha: head } });
+    if (url.pathname.endsWith('/branches/main'))
+      return Response.json({ name: 'main', commit: { sha: head } });
     return Response.json({
       type: 'file',
       encoding: 'base64',
@@ -177,6 +179,14 @@ test('Sonar response parser binds issues, live PR head and exact bytes, failing 
   assert.equal(result.ready, false);
   assert.deepEqual(result.issues, [issue]);
   findings = [];
+  assert.match((await inspectGate(sha, file, hash)).reason, /gate: ERROR/);
+  gate = 'OK';
+  revision = '3'.repeat(40);
+  assert.match((await inspectGate(sha, file, hash)).reason, /does not match/);
+  revision = sha;
+  changed = true;
+  assert.match((await inspectGate(sha, file, hash)).reason, /analysis changed/);
+  changed = false;
   assert.ok((await inspectGate(sha, file, hash)).ready);
   assert.ok(!(await inspectGate(sha, file, '0'.repeat(64))).ready);
   head = '2'.repeat(40);

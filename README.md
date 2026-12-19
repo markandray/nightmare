@@ -59,8 +59,6 @@ Use Node.js 24 and npm on macOS or Linux. The first demo runs without Docker, ne
 ```sh
 git clone https://github.com/markandray/nightmare.git
 cd nightmare
-# While development is in draft PR 1
-git switch feature/autonomous-shift
 npm ci
 npm run shift -- first-demo
 ```
@@ -98,7 +96,7 @@ Recovery restores a serialized cart at a known interruption point. This tests ch
 1. **Select.** [Omega](src/crew.ts) checkpoints each workflow step. The [scheduler](src/overnight.ts) prioritizes fresh combinations and follows up on previous failures. Routine scheduled planning and reporting use local logic.
 2. **Reproduce.** Each [seeded batch](src/discovery.ts) contains 48 discovery traces and 16 independent holdouts. The [Docker verifier](src/lab.ts) runs the faulty control and candidate with no network, no host mounts and bounded resources. The host computes expected results.
 3. **Repair.** A failing candidate or matching SonarQube issue can trigger a [Tirion request](src/decision.ts). Omega can [reduce a trace](src/shrink.ts) and test neighboring inputs. The default scheduler reserves at most two requests across the whole window. Healthy runs may use none.
-4. **Review.** Local verification and review readiness are separate. The [quality client](src/quality.ts) checks issue status, gate, PR head, analyzed revision and candidate bytes. An unreviewed change stays blocked. The integration currently targets [PR 1](https://github.com/markandray/nightmare/pull/1). Forks can run local checks. No workflow automatically merges a repair.
+4. **Review.** Local verification and review readiness are separate. The [quality client](src/quality.ts) checks issue status, gate, GitHub main head, analyzed revision and candidate bytes. An unreviewed change stays blocked. The gate is pinned to the latest SonarQube analysis ID on `main`. Forks can run local checks. No workflow automatically merges a repair.
 5. **Explain.** [Mission Control](public/app.js) streams events. The [morning report](src/morning.ts) separates observed failures, verified changes, outstanding risks and review actions. The [exporter](src/evidence.ts) prepares selected evidence for publication.
 
 ## Pull the plug

@@ -70,7 +70,7 @@ From a Git checkout on macOS or Linux with Docker ready and Git at `/usr/bin/git
 
 1. Omega persists 64 reproducible traces per batch. The generator varies retry bursts, interleaving, inventory boundaries, interruption positions and case-sensitive or Unicode IDs. Each trace has a SHA-256 key covering the scenario, ordered IDs and interruptions. Different keys can still exercise equivalent behavior.
 2. The host computes expected cart state independently. The faulty control and candidate face 48 discovery traces alongside the fixed regression suite. Docker observations include expected and actual states. The final candidate must pass the discovery checks and a separate Docker run with the regression suite and 16 unseen holdouts. A holdout failure blocks the candidate for follow-up.
-3. Omega reads open findings from SonarQube Cloud for markandray_nightmare PR 1. It ranks severity, type and issue key, checks the analyzed revision against Git HEAD and the open PR head, and hashes the corresponding GitHub example. The integration targets this repository and PR. Forks can still run local checks.
+3. Omega reads open findings from SonarQube Cloud for `markandray_nightmare` on `main`. It ranks severity, type and issue key, checks the analyzed revision against Git HEAD and the GitHub main head, and hashes the corresponding GitHub example. The integration targets this repository and its main branch. Forks can still run local checks.
 4. An observed candidate failure or a matching candidate finding can trigger one bounded Tirion repair. The prompt contains up to three scoped findings and one short failing case. Unrelated findings block readiness and stay in the report for human review. Missing observations or an API outage alone never trigger a model request.
 5. Local verification and review readiness are separate. Readiness requires a matching gate of OK, zero open issues and exact candidate bytes. A changed repair remains local and blocked until its exact bytes are reviewed on a new analyzed commit. Run a fresh investigation against that commit. This workflow has no push, merge or branch protection permissions built into it.
 
@@ -92,7 +92,7 @@ Read `runs/overnight/ID/morning.md` for the consolidated report and `state.json`
 
 Mission Control keeps manual runs and the latest 30 scheduled runs in the replay picker to limit live updates. Older evidence stays on disk. The batch limit is a ceiling. Check the recorded stop reason and elapsed time before claiming a full six-hour window. Passing local checks and qualifying for human review are tracked separately.
 
-For sustained runs, anonymous GitHub API quota can run out. With GitHub CLI signed in, prefix the investigation or scheduler command with `NIGHTMARE_GH=1` to use authenticated read-only GitHub requests for the example and PR head. The same hash and revision checks apply. A failed read blocks readiness. No token belongs in the run folder.
+For sustained runs, anonymous GitHub API quota can run out. With GitHub CLI signed in, prefix the investigation or scheduler command with `NIGHTMARE_GH=1` to use authenticated read-only GitHub requests for the example and GitHub main head. The same hash and revision checks apply. A failed read blocks readiness. No token belongs in the run folder.
 
 
 ### Six-hour capacity planning

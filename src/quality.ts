@@ -28,7 +28,7 @@ type Inspection = {
 
 const SONAR = 'https://sonarcloud.io/api/';
 const PROJECT = 'markandray_nightmare';
-const PR = '1';
+const BRANCH = 'main';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
 const TIMEOUT_MS = 10_000;
@@ -102,25 +102,25 @@ function text(value: unknown): string {
   return value;
 }
 
-async function analysis(): Promise<{ analyzed: string; gate: string }> {
-  const url = new URL('project_pull_requests/list', SONAR);
-  url.searchParams.set('project', PROJECT);
-  const { pullRequests } = record(await get(url));
-  if (!Array.isArray(pullRequests)) {
-    throw new Error('SonarCloud pull requests unavailable');
-  }
-
-  const pr = pullRequests.map(record).find((item) => item.key === PR);
-  if (!pr) throw new Error('SonarCloud PR 1 not found');
-
-  const analyzed = text(record(pr.commit).sha).toLowerCase();
-  if (!/^[a-f0-9]{40}$/.test(analyzed)) {
+async function analysis() {
+  const url = new URL('project_analyses/search', SONAR);
+  url.search = new URLSearchParams({
+    project: PROJECT, branch: BRANCH, ps: '1',
+  }).toString();
+  const { analyses } = record(await get(url));
+  if (!Array.isArray(analyses) || !analyses.length)
+    throw new Error('SonarCloud main analysis unavailable');
+  const latest = record(analyses[0]);
+  const analyzed = text(latest.revision).toLowerCase();
+  if (!/^[a-f0-9]{40}$/.test(analyzed))
     throw new Error('Invalid SonarCloud analysis SHA');
-  }
-  return {
-    analyzed,
-    gate: text(record(pr.status).qualityGateStatus),
-  };
+  return { analyzed, id: text(latest.key) };
+}
+
+async function gateFor(id: string): Promise<string> {
+  const url = new URL('qualitygates/project_status', SONAR);
+  url.searchParams.set('analysisId', id);
+  return text(record(record(await get(url)).projectStatus).status);
 }
 
 function parseIssue(value: unknown): Issue {
@@ -154,7 +154,7 @@ async function openIssues(): Promise<Issue[]> {
     const url = new URL('issues/search', SONAR);
     url.search = new URLSearchParams({
       componentKeys: PROJECT,
-      pullRequest: PR,
+      branch: BRANCH,
       resolved: 'false',
       ps: String(PAGE_SIZE),
       p: String(page),
@@ -247,7 +247,8 @@ export async function inspectGate(
 
   try {
     const revision = sha.toLowerCase();
-    Object.assign(result, await analysis());
+    const first = await analysis();
+    result.analyzed = first.analyzed;
     if (result.analyzed !== revision) {
       return finish('SonarCloud analysis does not match the requested commit');
     }
@@ -256,18 +257,16 @@ export async function inspectGate(
       (await remoteHash(revision, file)) === candidateHash.toLowerCase();
 
     const issues = await openIssues();
-    Object.assign(result, await analysis());
-    if (result.analyzed !== revision) {
+    result.gate = await gateFor(first.id);
+    const latest = await analysis();
+    if (latest.analyzed !== revision || latest.id !== first.id)
       return finish('SonarCloud analysis changed during inspection');
-    }
 
-    const pull = record(
-      await get(
-        new URL('https://api.github.com/repos/markandray/nightmare/pulls/1'),
-      ),
-    );
-    if (pull.state !== 'open' || record(pull.head).sha !== revision)
-      return finish('Draft PR head changed or is closed');
+    const branch = record(await get(new URL(
+      'https://api.github.com/repos/markandray/nightmare/branches/' + BRANCH,
+    )));
+    if (branch.name !== BRANCH || record(branch.commit).sha !== revision)
+      return finish('GitHub main head changed');
     result.issues = issues;
     if (!result.matched) {
       return finish('GitHub candidate bytes do not match the candidate hash');
