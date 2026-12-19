@@ -1,3 +1,4 @@
+import { scoreReport } from './score-report.ts';
 import { recordedBrief } from './recorded-brief.ts';
 import { brief } from './brief.ts';
 import { createServer, type ServerResponse } from 'node:http';
@@ -211,6 +212,10 @@ const server = createServer(async (req, res) => {
         : brief(id, snapshots(join('runs/overnight', id)).read());
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(html);
+    }
+    if (req.method === 'GET' && url === '/scorecard') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(scoreReport());
     }
     const recording = recordings.get(url);
     if (req.method === 'GET' && recording) {

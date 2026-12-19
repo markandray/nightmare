@@ -38,6 +38,14 @@ After installing dependencies, run `npm run dashboard` and open [Overnight resul
 - Filter by checkout scenario. Each bar counts batch starts in one of 72 equal time windows. Select a bar or use the left and right arrow keys. Enter a batch ID to jump across scenarios.
 - Compare Tirion's before and after handlers in the separate trial. Switch to **Live workspace** for run history, local reports and interactive replays.
 
+### Checkout Reliability Scorecard
+
+Open [Reliability scorecard](http://127.0.0.1:4317/scorecard) in Mission Control. The intentionally faulty handler passed all 14 fixed checks but only 25 of 48 generated discovery cases. After Tirion's repair the same 48 cases passed, with 122 excess orders reduced to zero across the simulated carts. The 16 independent holdouts also passed.
+
+The separate night01 comparison covers 298,944 generated discovery inputs. Each pairs a deliberately broken control with a previously saved candidate. Neither the repeated fixed suite nor the 99,648 unpaired holdouts enter this comparison. Batch 4114 returned no candidate checks. These are targeted simulations, not production failure rates or overnight fixes.
+
+[Aggregate measurements](docs/checkout-scores.json) include the ledger digest. Run `node --test test/scorecard.test.ts` to recompute the repair comparison and check the overnight denominators. The public ledger omits raw carts. With the original local `runs/crew/overnight-night01-*` artifacts, `node src/score-night.ts` reproduces the full JSON on stdout. It checks seeds, candidate hashes, input identity, expected carts and verdicts before counting positive differences per cart.
+
 ### Morning report
 
 Choose **Morning report** on Overnight results to open the one-page handoff for night01. Use your browser’s Print → Save as PDF for a shareable copy. The report distinguishes an interrupted investigation from failed checkout observations and labels the later diagnostic replay separately.
