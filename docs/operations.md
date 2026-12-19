@@ -25,6 +25,19 @@ Run `npm run shift -- demo` to compare both fixtures. Omega saves checkpoints an
 
 To test recovery, run `NIGHTMARE_PAUSE=1 node src/shift.ts demo2`. When the reference step pauses, interrupt with Ctrl+C and restart with `node src/shift.ts demo2`. Check that `runs/demo2/events.jsonl` contains one baseline and one reference result. The automated test uses SIGKILL. Recovery covers completed steps. An interrupted tool may execute again before its checkpoint is saved.
 
+### Recovering a Tirion request
+
+Resume with the original run ID, scenario and code revision. Use one worker per run. Keep the entire run directory together, including the Omega file journal and its sidecars. A completed run returns immediately. If a checkpoint lags the tool journal, Omega reuses the completed tool output. Interrupted local checks can retry.
+
+Each new model call gets an exclusive request file under the crew run before dispatch. The live crew separates roles and repair attempts. Each scheduled investigation has one repair slot. A complete response is saved with the prompt and response hashes. Restarting reuses it without spending another reservation. Deferred requests stay deferred.
+
+If a request is still marked started, the worker cannot tell whether Tirion received it. It stops that investigation without resending. The scheduler may continue other batches. Inspect the original Tirion session and the affected run before deciding whether to start a new run. Preserve the receipt. A new ID creates a separate budget and may incur another charge. Corrupt receipts and changed prompts also block reuse.
+
+This protection applies to new calls on local disk and process interruptions. It cannot resolve calls made before journaling was enabled, guarantee provider-side execution, or recover deleted files. Keep journals and model responses private. They add storage beyond the earlier endurance measurements.
+
+Run `node --test test/durability.test.ts` to exercise process termination, response reuse, deferred budgets and journal replay using local model stand-ins.
+
+
 ## Run the autonomous crew
 
 Install Node 24, Docker, and the authenticated Tirion CLI on your PATH. Pull `node:24-alpine`, then run:

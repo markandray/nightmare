@@ -114,7 +114,7 @@ node src/shift.ts restart-demo
 cat runs/restart-demo/events.jsonl
 ```
 
-Expect one baseline and one reference result. Omega resumes from the saved checkpoint. A tool interrupted before its result is persisted may run again.
+Expect one baseline and one reference result. Omega resumes from the saved checkpoint. Omega reuses journaled tool results. Interrupted local checks may run again. A saved Tirion response is reused, and an uncertain request stops for [manual review](docs/operations.md#recovering-a-tirion-request).
 
 ## Tests and evidence
 
