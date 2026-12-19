@@ -15,6 +15,7 @@ export type Issue = {
 
 type Inspection = {
   sha: string;
+  pullRequest?: string;
   file: string;
   candidateHash: string;
   analyzed: string;
@@ -102,7 +103,7 @@ function text(value: unknown): string {
   return value;
 }
 
-async function analysis() {
+async function mainAnalysis() {
   const url = new URL('project_analyses/search', SONAR);
   url.search = new URLSearchParams({
     project: PROJECT, branch: BRANCH, ps: '1',
@@ -114,13 +115,70 @@ async function analysis() {
   const analyzed = text(latest.revision).toLowerCase();
   if (!/^[a-f0-9]{40}$/.test(analyzed))
     throw new Error('Invalid SonarCloud analysis SHA');
-  return { analyzed, id: text(latest.key) };
+  const id = text(latest.key);
+  return { analyzed, id, gate: undefined };
 }
 
 async function gateFor(id: string): Promise<string> {
   const url = new URL('qualitygates/project_status', SONAR);
   url.searchParams.set('analysisId', id);
   return text(record(record(await get(url)).projectStatus).status);
+}
+
+async function prAnalysis(pr: string) {
+  const url = new URL('project_pull_requests/list', SONAR);
+  url.searchParams.set('project', PROJECT);
+  const { pullRequests } = record(await get(url));
+  if (!Array.isArray(pullRequests)) throw new Error('Invalid Sonar pull requests');
+  const entry = pullRequests.find(value => record(value).key === pr);
+  if (!entry) throw new Error('SonarCloud PR analysis unavailable');
+  const pull = record(entry);
+  if (pull.base !== BRANCH) throw new Error('Unexpected Sonar PR base');
+  const sha = text(record(pull.commit).sha);
+  if (!/^[0-9a-f]{40}$/i.test(sha)) throw new Error('Invalid Sonar commit SHA');
+  return {
+    analyzed: sha.toLowerCase(),
+    id: text(pull.analysisDate),
+    gate: text(record(pull.status).qualityGateStatus),
+  };
+}
+
+async function verifyPull(pr: string, revision: string) {
+  const repo = 'markandray/nightmare';
+  const url = new URL(`https://api.github.com/repos/${repo}/pulls/${encodeURIComponent(pr)}`);
+  const pull = record(await get(url));
+  const head = record(pull.head);
+  const base = record(pull.base);
+  if (pull.state !== 'open') throw new Error('PR is not open');
+  if (record(head.repo).full_name !== repo || record(base.repo).full_name !== repo)
+    throw new Error('Unexpected PR repository');
+  if (base.ref !== BRANCH) throw new Error('Unexpected PR base');
+  if (head.sha !== revision) throw new Error('PR head SHA mismatch');
+}
+
+async function verifyHead(revision: string, pr?: string) {
+  if (pr) return verifyPull(pr, revision);
+  const branch = record(await get(new URL(
+    'https://api.github.com/repos/markandray/nightmare/branches/' + BRANCH,
+  )));
+  if (branch.name !== BRANCH || record(branch.commit).sha !== revision)
+    throw new Error('GitHub main head changed');
+}
+
+async function checksPassed(revision: string) {
+  const url = new URL(
+    `https://api.github.com/repos/markandray/nightmare/commits/${revision}/check-runs?per_page=100`,
+  );
+  const data = record(await get(url));
+  if (!Array.isArray(data.check_runs) || data.total_count !== data.check_runs.length)
+    return false;
+  const checks = data.check_runs.map(record);
+  function passed(name: string, app: number) {
+    const runs = checks.filter(run => run.name === name && record(run.app).id === app);
+    return runs.length > 0 && runs.every(run =>
+      run.head_sha === revision && run.status === 'completed' && run.conclusion === 'success');
+  }
+  return passed('replay', 15368) && passed('SonarCloud Code Analysis', 12526);
 }
 
 function parseIssue(value: unknown): Issue {
@@ -146,7 +204,7 @@ function parseIssue(value: unknown): Issue {
   return issue;
 }
 
-async function openIssues(): Promise<Issue[]> {
+async function openIssues(pr?: string): Promise<Issue[]> {
   const issues: Issue[] = [];
   let total: number | undefined;
 
@@ -154,7 +212,7 @@ async function openIssues(): Promise<Issue[]> {
     const url = new URL('issues/search', SONAR);
     url.search = new URLSearchParams({
       componentKeys: PROJECT,
-      branch: BRANCH,
+      ...(pr ? { pullRequest: pr } : { branch: BRANCH }),
       resolved: 'false',
       ps: String(PAGE_SIZE),
       p: String(page),
@@ -221,9 +279,11 @@ export async function inspectGate(
   sha: string,
   file: string,
   candidateHash: string,
+  pr?: string,
 ): Promise<Inspection> {
   const result: Inspection = {
     sha,
+    pullRequest: pr,
     file,
     candidateHash,
     analyzed: '',
@@ -247,6 +307,9 @@ export async function inspectGate(
 
   try {
     const revision = sha.toLowerCase();
+    if (pr !== undefined && !/^[1-9][0-9]{0,9}$/.test(pr))
+      return finish('Invalid pull request number');
+    const analysis = pr ? () => prAnalysis(pr) : mainAnalysis;
     const first = await analysis();
     result.analyzed = first.analyzed;
     if (result.analyzed !== revision) {
@@ -256,17 +319,13 @@ export async function inspectGate(
     result.matched =
       (await remoteHash(revision, file)) === candidateHash.toLowerCase();
 
-    const issues = await openIssues();
-    result.gate = await gateFor(first.id);
+    const issues = await openIssues(pr);
     const latest = await analysis();
-    if (latest.analyzed !== revision || latest.id !== first.id)
+    if (latest.analyzed !== revision || latest.id !== first.id || latest.gate !== first.gate)
       return finish('SonarCloud analysis changed during inspection');
 
-    const branch = record(await get(new URL(
-      'https://api.github.com/repos/markandray/nightmare/branches/' + BRANCH,
-    )));
-    if (branch.name !== BRANCH || record(branch.commit).sha !== revision)
-      return finish('GitHub main head changed');
+    result.gate = latest.gate ?? await gateFor(latest.id);
+    await verifyHead(revision, pr);
     result.issues = issues;
     if (!result.matched) {
       return finish('GitHub candidate bytes do not match the candidate hash');
@@ -281,6 +340,8 @@ export async function inspectGate(
     if (issues.length > 0) {
       return finish(`${issues.length} open SonarCloud issue(s)`);
     }
+    if (pr && !(await checksPassed(revision)))
+      return finish('Required GitHub checks are missing, pending or failed');
     return finish('Quality gate passed with no open issues', true);
   } catch (error) {
     return finish(
