@@ -25,6 +25,12 @@ test('invalid checkout input returns a machine-readable operational error', () =
   assert.match(data.error, /Seed/);
 });
 
+test('checkout rejects paths outside the project before running Docker', () => {
+  const result = run('../outside.ts', 'stock');
+  assert.equal(result.status, 2);
+  assert.match(result.data.error, /inside the project/);
+});
+
 test('Omega checkout CLI distinguishes passing and broken handlers', {
   skip: process.env.NIGHTMARE_DOCKER_TEST !== '1',
 }, () => {

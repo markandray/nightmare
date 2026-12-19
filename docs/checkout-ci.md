@@ -21,7 +21,7 @@ npx --no-install nightmare-checkout verify ./checkout.ts --scenario stock --seed
 
 ## Handler contract
 
-Supply a self-contained TypeScript or JavaScript module with synchronous functions `createCart()` and `baseline(cart, id, interrupt = false)`. The handler mutates the cart in place. Use no external dependencies, logging, network calls or environment secrets. The file must be UTF-8 and at most 256 KiB. The verifier supplies string IDs. Preserve case, order and Unicode. See the bundled examples.
+Supply a self-contained TypeScript or JavaScript module with synchronous functions `createCart()` and `baseline(cart, id, interrupt = false)`. The handler mutates the cart in place. Use no external dependencies, logging, network calls or environment secrets. Use a relative .ts or .js path inside the current project, without symlinks. The file must be UTF-8 and at most 256 KiB. The verifier supplies string IDs. Preserve case, order and Unicode. See the bundled examples.
 
 | Scenario | Fresh cart | Expected behavior |
 | --- | --- | --- |
