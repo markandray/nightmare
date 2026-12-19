@@ -1,3 +1,4 @@
+import { guardedRequest } from './durability.ts';
 import {
   appendFileSync,
   existsSync,
@@ -60,8 +61,12 @@ const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 async function ask(role: string, prompt: string) {
   const key = 'model-' + hash(role + prompt).slice(0, 20);
   return once(key, async () => {
-    event('tirion', { role });
-    return requestModel(workspace, prompt);
+    const answer = await guardedRequest(dir, role, prompt, async () => {
+      event('tirion', { role });
+      return requestModel(workspace, prompt);
+    });
+    if (answer === null) throw Error('Tirion request deferred');
+    return answer;
   });
 }
 const ops = {

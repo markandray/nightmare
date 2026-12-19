@@ -1,3 +1,4 @@
+import { checkReceipts, toolJournal } from './durability.ts';
 import {
   appendFileSync,
   existsSync,
@@ -36,7 +37,7 @@ type CrewOps = {
 };
 
 function save(file: string, value: unknown) {
-  writeFileSync(`${file}.tmp`, JSON.stringify(value));
+  writeFileSync(`${file}.tmp`, JSON.stringify(value), { flush: true });
   renameSync(`${file}.tmp`, file);
 }
 
@@ -49,6 +50,7 @@ export async function runCrew(
   const checkpointFile = join(dir, 'checkpoint.json');
   const finalFile = join(dir, 'final.json');
   if (existsSync(finalFile)) return;
+  checkReceipts(dir);
 
   const model: ModelProvider = {
     id: 'nightmare-crew',
@@ -101,6 +103,7 @@ export async function runCrew(
     tools.register(
       tool({
         name,
+        annotations: { idempotent: true },
         description: `Run the ${name} operation`,
         inputSchema: from
           ? {
@@ -150,6 +153,7 @@ export async function runCrew(
     ],
   }).workflow;
   const runner = new AgentWorkflowRunner({
+    journal: toolJournal(dir),
     runtime: new OmegaRuntime({
       tools,
       providers: new ProviderRegistry().register(model),

@@ -1,3 +1,4 @@
+import { guardedRequest } from './durability.ts';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -176,12 +177,14 @@ export async function watch(
       if (!existsSync(path('attempt-2.ts'))) {
         const workspace = path('empty');
         mkdirSync(workspace, { recursive: true });
-        if (!reserve(plan.key)) {
+        const answer = await guardedRequest(dir, 'scheduled-repair', plan.prompt, async () => {
+          event('tirion', { role: 'Tirion repair', key: plan.key });
+          return model(workspace, plan.prompt);
+        }, () => reserve(plan.key));
+        if (answer === null) {
           event('deferred', { key: plan.key });
           return record(candidate, checks.passed);
         }
-        event('tirion', { role: 'Tirion repair', key: plan.key });
-        const answer = await model(workspace, plan.prompt);
         save(
           path('attempt-2.ts'),
           answer

@@ -1,4 +1,5 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { toolJournal } from './durability.ts';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
@@ -16,7 +17,7 @@ const finalFile = join(dir, 'final.json');
 mkdirSync(dir, { recursive: true });
 
 function save(file: string, value: unknown) {
-  writeFileSync(`${file}.tmp`, JSON.stringify(value));
+  writeFileSync(`${file}.tmp`, JSON.stringify(value), { flush: true });
   renameSync(`${file}.tmp`, file);
 }
 
@@ -27,6 +28,7 @@ if (existsSync(finalFile)) {
   for (const variant of ['baseline', 'reference'] as const) {
     tools.register(tool({
       name: variant,
+      annotations: { idempotent: true },
       description: `Replay three deliveries against ${variant}`,
       inputSchema: { type: 'object', properties: {} },
       async execute() {
@@ -36,7 +38,12 @@ if (existsSync(finalFile)) {
         }
         const result = replay(variant, 3);
         const line = JSON.stringify({ timestamp: new Date().toISOString(), variant, ...result });
-        appendFileSync(join(dir, 'events.jsonl'), `${line}\n`);
+        const log = join(dir, 'events.jsonl');
+        const prior = existsSync(log) ? readFileSync(log, 'utf8') : '';
+        if (!prior.trim().split('\n').some(row => row && JSON.parse(row).variant === variant)) {
+          writeFileSync(log + '.tmp', prior + line + '\n', { flush: true });
+          renameSync(log + '.tmp', log);
+        }
         console.log(line);
         return result;
       },
@@ -53,6 +60,7 @@ if (existsSync(finalFile)) {
     ],
   }).workflow;
   const runner = new AgentWorkflowRunner({
+    journal: toolJournal(dir),
     runtime: new OmegaRuntime({ tools, providers: new ProviderRegistry() }),
     agents: [],
     onEvent(event) {
