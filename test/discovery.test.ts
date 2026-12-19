@@ -257,6 +257,10 @@ test('PR inspection binds Sonar findings, candidate, GitHub head and required ap
     });
   });
   const inspect = () => inspectGate(sha, file, hash, '27');
+  const date = analysis.analysisDate;
+  analysis.analysisDate = '';
+  assert.match((await inspect()).reason, /analysis pending/);
+  analysis.analysisDate = date;
   const finding = await inspect();
   assert.equal(finding.ready, false);
   assert.deepEqual(finding.issues, issues);

@@ -134,6 +134,8 @@ async function prAnalysis(pr: string) {
   if (!entry) throw new Error('SonarCloud PR analysis unavailable');
   const pull = record(entry);
   if (pull.base !== BRANCH) throw new Error('Unexpected Sonar PR base');
+  if (!pull.commit || !pull.status || !pull.analysisDate)
+    throw new Error('SonarCloud PR analysis pending. Retry after analysis completes.');
   const sha = text(record(pull.commit).sha);
   if (!/^[0-9a-f]{40}$/i.test(sha)) throw new Error('Invalid Sonar commit SHA');
   return {
@@ -325,6 +327,7 @@ export async function inspectGate(
       return finish('SonarCloud analysis changed during inspection');
 
     result.gate = latest.gate ?? await gateFor(latest.id);
+    const requiredPassed = !pr || await checksPassed(revision);
     await verifyHead(revision, pr);
     result.issues = issues;
     if (!result.matched) {
@@ -340,7 +343,7 @@ export async function inspectGate(
     if (issues.length > 0) {
       return finish(`${issues.length} open SonarCloud issue(s)`);
     }
-    if (pr && !(await checksPassed(revision)))
+    if (!requiredPassed)
       return finish('Required GitHub checks are missing, pending or failed');
     return finish('Quality gate passed with no open issues', true);
   } catch (error) {
