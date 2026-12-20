@@ -52,6 +52,14 @@ Choose **Morning report** on Overnight results to open the one-page handoff for 
 
 Omega writes `morning.html` beside `morning.md` when a new adaptive schedule finishes. In Live workspace, select a finished adaptive schedule and choose **Open morning report**. Generation uses the saved rows with no additional model requests. The first action prioritizes failed batches, blocked reviews, failing inputs and verified repairs in that order. See the detailed Markdown report for the full action list. Existing run artifacts stay unchanged.
 
+**Replay batch 4,114** after completing setup. Select the command in the report and run it from the repository root.
+
+```sh
+npm run investigate -- stock 487938896 0
+```
+
+Omega creates a new directory under `runs/crew/probe-*`. The final zero disables repair requests. The command uses the current checkout and live quality checks. A nonzero exit can mean review is blocked even when local checks pass. Inspect `quality.json` and `verification.json` in the new directory. The original control interruption remains unexplained.
+
 ## Quick start
 
 Use Node.js 24 and npm on macOS or Linux. The first demo runs without Docker, network access after installation, or model credentials.
@@ -134,6 +142,8 @@ Expect one baseline and one reference result. Omega resumes from the saved check
 - Read the [operations guide](docs/operations.md) for the six-hour configuration, storage estimates, quotas, and resume behavior.
 
 ## Development credits
+
+[Tirion development evidence](docs/tirion-development.md) includes session excerpts, source comparisons and an Omega replay.
 
 Tirion was the primary coding agent for the seeded generator, quality integration, repair decisions and other components, including the evidence filters. Omega 1.4.1 orchestrates the workflows. Codex assisted with planning, implementation, integration, documentation and testing. SonarQube Cloud analyzes the repository. GitHub Actions runs the regression suite.
 
