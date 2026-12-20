@@ -6,7 +6,7 @@ A customer retries a checkout after a restart. The order appears once, the confi
 
 Built for [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightshift) using Tirion, Omega and SonarQube Cloud. MoonCart is a local checkout simulator. It processes no real payments.
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Operations](docs/operations.md) · [Evidence guide](docs/evidence.md) · [GitHub Actions](https://github.com/markandray/nightmare/actions) · [SonarQube Cloud](https://sonarcloud.io/dashboard?id=markandray_nightmare)
+[Quick start](#quick-start) · [Checkout CI](docs/checkout-ci.md) · [Architecture](#architecture) · [Operations](docs/operations.md) · [Evidence guide](docs/evidence.md) · [GitHub Actions](https://github.com/markandray/nightmare/actions) · [SonarQube Cloud](https://sonarcloud.io/dashboard?id=markandray_nightmare)
 
 ## Overnight results
 
@@ -88,6 +88,16 @@ Open [Mission Control](http://127.0.0.1:4317). Select a completed run and press 
 | Checkout recovery | Interrupt after reservation and retry | One order consumes two units | One order consumes one unit |
 
 Recovery restores a serialized cart at a known interruption point. This tests checkout logic in a serial simulation. The worker restart test below exercises a separate failure boundary.
+
+## Checkout reliability in CI
+
+With Node 24, Docker and dependencies installed, run a single deterministic check without a model account.
+
+```sh
+npm run checkout -- verify examples/payment-candidate.ts --scenario duplicate --seed 421
+```
+
+Use [the CLI or GitHub Action](docs/checkout-ci.md) to check your own standalone handler, save JSON failures and fail CI on a mismatch. Tirion wrote the scoring function. Omega coordinates the three Docker suites.
 
 ## Architecture
 

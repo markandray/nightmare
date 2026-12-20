@@ -1,0 +1,33 @@
+name: Nightmare checkout reliability
+description: Exercise a standalone checkout handler in Docker through Omega
+inputs:
+  handler:
+    description: Path to the checkout handler in the caller's workspace
+    required: true
+  scenario:
+    description: duplicate, stock or recovery
+    required: true
+  seed:
+    description: Unsigned 32-bit seed
+    default: '421'
+outputs:
+  report:
+    description: Absolute path of the JSON report on this runner
+    value: ${{ steps.verify.outputs.report }}
+  score:
+    description: Percentage passed, absent when verification could not run
+    value: ${{ steps.verify.outputs.score }}
+runs:
+  using: composite
+  steps:
+    - name: Install locked verifier dependencies
+      shell: bash
+      run: cd "$GITHUB_ACTION_PATH" && npm ci --ignore-scripts --no-audit --no-fund
+    - name: Verify checkout
+      id: verify
+      shell: bash
+      env:
+        HANDLER: ${{ inputs.handler }}
+        SCENARIO: ${{ inputs.scenario }}
+        SEED: ${{ inputs.seed }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/verify-action.sh"

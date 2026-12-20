@@ -186,8 +186,9 @@ process.stdout.write(execFileSync(process.execPath, ${JSON.stringify(flags)}, {
       return {
         name,
         ...('key' in item
-          ? { key: item.key, interruptions: item.interruptions }
+          ? { key: item.key }
           : {}),
+        ...('interruptions' in item ? { interruptions: item.interruptions } : {}),
         ids,
         expected,
         actual,

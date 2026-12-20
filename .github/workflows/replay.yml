@@ -16,3 +16,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: docker pull node:24-alpine
       - run: NIGHTMARE_DOCKER_TEST=1 npm test
+      - name: Exercise the reusable checkout action
+        id: checkout-ci
+        uses: ./
+        with:
+          handler: examples/payment-candidate.ts
+          scenario: duplicate
+          seed: '421'
+      - name: Validate the checkout report
+        env:
+          REPORT: ${{ steps.checkout-ci.outputs.report }}
+          SCORE: ${{ steps.checkout-ci.outputs.score }}
+        run: |
+          test "$SCORE" = 100
+          jq -e '.passed and .total == 78 and .failures == []' "$REPORT"
