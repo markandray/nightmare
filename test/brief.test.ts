@@ -31,3 +31,30 @@ test('reject unfinished shifts and avoid a green verdict for missing evidence', 
   assert.match(brief('empty',{...base,rows:[]}),/No completed batches/);
   assert.match(brief('clean',{...base,rows:[row]}),/No batch flagged/);
 });
+
+import { morning } from '../src/morning.ts';
+import { replayCommand } from '../src/replay-command.ts';
+
+test('replay accepts only supported scenarios and unsigned integer seeds', () => {
+  for (const scenario of ['duplicate','stock','recovery'])
+    for (const seed of [0,4294967295])
+      assert.equal(replayCommand(scenario,seed),`npm run investigate -- ${scenario} ${seed} 0`);
+  for (const seed of [undefined,null,NaN,Infinity,-1,1.1,4294967296,'0','1; true'])
+    assert.equal(replayCommand('stock',seed),undefined);
+  assert.equal(replayCommand('stock && true',1),undefined);
+});
+
+test('HTML and Markdown prioritize the same failed batch without enabling repairs', () => {
+  const rows = [
+    {...row,seed:12,run:'blocked',decision:'blocked',ready:false},
+    {...row,index:2,seed:0,run:'failed',decision:'failed',passed:false}
+  ];
+  const state = {...base,end:3000,limit:1,used:0,rows};
+  const reports = () => [brief('demo',state),morning('demo',state,3000)];
+  for (const report of reports())
+    assert.deepEqual(report.match(/npm run investigate[^\n<]*/g),['npm run investigate -- duplicate 0 0']);
+  rows[1].seed = -1;
+  for (const report of reports()) assert.match(report,/Replay unavailable/);
+  assert.match(recordedBrief(),/npm run investigate -- stock 487938896 0/);
+  assert.doesNotMatch(brief('ok',{...base,rows:[row]}),/npm run investigate/);
+});

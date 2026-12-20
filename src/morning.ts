@@ -1,3 +1,4 @@
+import { replayCommand, replayAdvice } from './replay-command.ts';
 export type Summary = {
   run: string;
   scenario: string;
@@ -122,6 +123,31 @@ function gates(rows: Summary[]): string {
   );
 }
 
+// Tirion's priority order. Preserve chronological order among equal priorities.
+export function priority(row: Pick<Summary, 'passed' | 'ready' | 'failures' | 'verified'>) {
+  if (!row.passed) return 0;
+  if (row.ready === false) return 1;
+  if (row.failures) return 2;
+  if (row.verified) return 3;
+  return 4;
+}
+
+function replaySection(rows: Summary[]): string[] {
+  const first = rows.reduce<Summary | undefined>((best, row) =>
+    priority(row) < (best ? priority(best) : 4) ? row : best, undefined);
+  if (!first) return [];
+  const cmd = replayCommand(first.scenario, first.seed);
+  return [
+    '## Replay first flagged run',
+    '',
+    text(first.run),
+    '',
+    ...(cmd ? ['```sh', cmd, '```', '', replayAdvice]
+      : ['Replay unavailable. Check the recorded scenario and seed.']),
+    '',
+  ];
+}
+
 function actions(s: Shift, failures: Summary[], issues: string[]): string[] {
   const out: string[] = [];
   if (!s.rows.length)
@@ -194,6 +220,7 @@ export function morning(id: string, s: Shift, now: number): string {
     `- Sonar gates: ${gates(rows)}`,
     ...issues.map((issue) => `  - ${issue}`),
     '',
+    ...replaySection(rows),
     '## Failures and readiness',
     '',
     ...(failures.length

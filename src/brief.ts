@@ -1,5 +1,6 @@
+import { replayCommand, replayAdvice } from './replay-command.ts';
 import { readFileSync } from 'node:fs';
-import type { Summary } from './morning.ts';
+import { priority, type Summary } from './morning.ts';
 
 type Batch = Pick<Summary, 'started' | 'ended' | 'scenario' | 'seed' | 'activeMs' |
   'passed' | 'ready' | 'unique' | 'failures' | 'verified' | 'calls' | 'gate'> &
@@ -18,15 +19,6 @@ const scenarios = new Map([
   ['duplicate','Duplicate payments'], ['stock','Stock oversell'], ['recovery','Interrupted checkout'],
 ]);
 
-// Tirion's priority order. Preserve chronological order among equal priorities.
-function priority(row: Batch) {
-  if (!row.passed) return 0;
-  if (row.ready === false) return 1;
-  if (row.failures) return 2;
-  if (row.verified) return 3;
-  return 4;
-}
-
 function advice(row: Batch, replayed: boolean) {
   if (replayed)
     return 'Check the Docker logs around this time for a possible timeout. The control stopped before the candidate ran.';
@@ -44,6 +36,7 @@ function handoff(rows: Batch[], replay?: {index:number; note:string}) {
     ? '<h2>No batch flagged for follow-up</h2>Review the evidence before approving changes.'
     : '<h2>No completed batches</h2>Check the runner before scheduling another shift.';
   const first = queue[0];
+  const command = replayCommand(first.scenario, first.seed);
   const followUp = replay?.index === first.index ? replay.note : '';
   const next = rows[rows.indexOf(first)+1];
   const title = ['Investigate','Resolve review block for','Check failures in','Review repair for'][priority(first)];
@@ -54,6 +47,7 @@ function handoff(rows: Batch[], replay?: {index:number; note:string}) {
     <div class="meta">${time(first.started)} UTC &nbsp; / &nbsp; ${((first.ended-first.started)/1000).toFixed(2)} s &nbsp; / &nbsp; Seed ${safe(first.seed ?? 'unknown')}</div>
     <p>${advice(first, Boolean(followUp))}${safe(continued)}</p>
     ${followUp ? '<p><b>Later replay</b> · '+safe(followUp)+'</p>' : ''}
+    ${command ? '<code>'+safe(command)+'</code><small>'+safe(replayAdvice)+'</small>' : '<small>Replay unavailable. Check the recorded scenario and seed.</small>'}
     ${queue.length>1 ? '<p>Also flagged · '+queue.slice(1,5).map(r=>'#'+safe(r.index)).join(', ')+' · See the full ledger for all decisions.</p>':''}`;
 }
 

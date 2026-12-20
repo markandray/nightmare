@@ -54,3 +54,10 @@ body{print-color-adjust:exact;-webkit-print-color-adjust:exact;background:white;
 main{margin:0;border-radius:0;box-shadow:none}
 section{padding-block:18px}
 }
+aside code{display:block;background:#292449;color:white;border-radius:6px;padding:8px 12px;overflow-wrap:anywhere;user-select:all;margin:8px 0;font:14px/1.4 Menlo,monospace}
+aside small{display:block}
+@media print{
+header{padding-block:20px}
+section,footer,.metrics,aside{padding-block:12px}
+aside code{margin:4px 0;padding-block:5px}
+}
