@@ -2,6 +2,10 @@
 
 **Catch checkout bugs overnight and replay the exact failure in the morning.**
 
+[Explore Mission Control](https://markandray.github.io/nightmare/) · [Read the morning report](https://markandray.github.io/nightmare/morning.html) · [Watch the demo](https://youtu.be/bQActFBSXkw)
+
+The public dashboard opens on batch #4114, the only incomplete investigation. Select **Next batch** to see how Omega continued. The dashboard is read-only and requires no installation or sign-in.
+
 A customer retries a checkout after a restart. The order appears once, the confirmation looks right, and two units disappear from inventory. Nightmare makes that second debit visible by comparing the cart after each attempt with an independently computed result.
 
 Built for [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightshift) using Tirion, Omega and SonarQube Cloud. MoonCart is a local checkout simulator. It processes no real payments.
@@ -48,7 +52,7 @@ The separate night01 comparison covers 298,944 generated discovery inputs. Each 
 
 ### Morning report
 
-Choose **Morning report** on Overnight results to open the one-page handoff for night01. Use your browser’s Print → Save as PDF for a shareable copy. The report distinguishes an interrupted investigation from failed checkout observations and labels the later diagnostic replay separately.
+Open the [night01 morning report](https://markandray.github.io/nightmare/morning.html) or [download the one-page PDF](https://markandray.github.io/nightmare/report.pdf). The report distinguishes an interrupted investigation from failed checkout observations and labels the later diagnostic replay separately.
 
 Omega writes `morning.html` beside `morning.md` when a new adaptive schedule finishes. In Live workspace, select a finished adaptive schedule and choose **Open morning report**. Generation uses the saved rows with no additional model requests. The first action prioritizes failed batches, blocked reviews, failing inputs and verified repairs in that order. See the detailed Markdown report for the full action list. Existing run artifacts stay unchanged.
 
