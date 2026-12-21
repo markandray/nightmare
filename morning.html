@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nightmare · Morning report · night01</title><style>*{box-sizing:border-box}
+body{margin:0;background:#e6e7f1;color:#22203e;font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:880px;margin:32px auto;border-radius:22px;overflow:hidden;background:white;box-shadow:0 20px 60px #29224c20}
+header{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#141533 16%,#312863 56%,transparent 92%),linear-gradient(#433d89,#b580aa 62%,#f6ae7e);color:white;padding:32px 5%}
+.sun{position:absolute;width:110px;height:110px;border-radius:50%;background:linear-gradient(#fff6bf,#ffad75);bottom:30px;right:11%;z-index:-2;box-shadow:0 0 0 14px #ffd9a616,0 0 0 32px #ffd9a612,0 0 65px #ffce8499}
+.sun:after{content:"";position:absolute;top:-22px;left:-22px;width:3px;height:3px;border-radius:50%;background:white;box-shadow:-74px 21px white,-25px 32px #ffcfa8,126px -10px white,154px 32px #fffffe,-169px 0 #ffcfa8,-116px 71px white,174px -20px #ffdf99}
+.ridge,.ridge:before,.ridge:after{position:absolute;content:"";inset:30% 0 0 44%;z-index:-1;background:#543469;clip-path:polygon(0 100%,22% 63%,33% 72%,51% 41%,67% 68%,83% 50%,100% 18%,100% 100%)}
+.ridge:before,.ridge:after{inset:0;background:#342658;clip-path:polygon(0 100%,34% 77%,52% 58%,66% 79%,77% 70%,100% 39%,100% 100%)}
+.ridge:after{background:#1b1b40;clip-path:polygon(0 100%,48% 69%,69% 93%,100% 63%,100% 100%)}
+.label,.meta,footer,.stamp{font:12px/1.5 ui-monospace,Menlo,monospace}
+.label{font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#d2c8ff}
+h1,h2,p{margin:0}
+h1{font-size:50px;letter-spacing:-.05em;margin:16px 0 7px;line-height:1.04}
+header p{max-width:62%;font-size:17px;color:#f1efff}
+.stamp{color:#d3d3f4;margin-top:16px;overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 5%;background:#f5f4fc;color:#575472;font-size:13px}
+strong{display:block;color:#29254a;font-size:29px;letter-spacing:-.04em}
+section,footer{padding:22px 5%}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h2{font-size:21px;letter-spacing:-.03em}
+section .line b{color:#5941b0;font-size:14px}
+.meta,small,footer{color:#65617b}
+.chart{height:90px;display:flex;align-items:end;gap:3px;margin:12px 0 7px;background:repeating-linear-gradient(#ebe9f5 0 1px,transparent 1px 30px)}
+i{flex:1;background:linear-gradient(#9281eb,#5844b9);border-radius:3px 3px 0 0}
+.flag{background:#e46b32}
+aside{margin:0 5%;border-radius:12px;padding:18px 22px;background:#fff4e9;border-left:4px solid #ec7b43}
+aside .label{color:#993811}
+aside h2{margin:4px 0}
+p{margin-top:9px}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px}
+th,td{padding:7px 0;border-bottom:1px solid #e4e3f3;text-align:right}
+th:first-child{text-align:left}
+thead{font-size:12px;color:#625f78}
+tbody th{font-weight:500}
+footer{background:#f6f6fc;padding-block:16px}
+@media screen and (max-width:650px){
+main{margin:0;border-radius:0}
+header{padding-top:24px}
+.sun{width:54px;height:54px;right:8%;bottom:56px}
+h1{font-size:35px}
+header p{font-size:15px}
+.stamp{font-size:10px;max-width:65%}
+.metrics{grid-template-columns:repeat(2,1fr);gap:12px}
+.chart{gap:1px}
+.chart+.line span:nth-child(2){order:3;width:100%}
+body{font-size:14px}
+table{font-size:12px}
+th,td{padding-right:4px}
+aside{padding:16px}
+}
+@page{size:A4;margin:0}
+@media print{
+body{print-color-adjust:exact;-webkit-print-color-adjust:exact;background:white;font-size:14px}
+main{margin:0;border-radius:0;box-shadow:none}
+section{padding-block:18px}
+}
+aside code{display:block;background:#292449;color:white;border-radius:6px;padding:8px 12px;overflow-wrap:anywhere;user-select:all;margin:8px 0;font:14px/1.4 Menlo,monospace}
+aside small{display:block}
+@media print{
+header{padding-block:20px}
+section,footer,.metrics,aside{padding-block:12px}
+aside code{margin:4px 0;padding-block:5px}
+}
+</style></head>
+  <body><nav style="padding:14px 5%;background:#15172e"><a href="./" style="color:#cfbeff">← Mission Control</a> &nbsp; <a href="report.pdf" style="color:white">Morning report PDF ↓</a></nav><main><header>
+    <div class="label">NIGHTMARE &nbsp; / &nbsp; MORNING REPORT </div>
+    <h1>Good morning.</h1><p>6,228 of 6,229 batches passed locally. One batch stopped before verification.</p>
+    <div class="stamp">18 December 2026 &nbsp; · &nbsp; night01 &nbsp; · &nbsp; Deadline reached</div>
+    <div class="sun"></div><div class="ridge"></div></header>
+    <div class="metrics"><div><strong>398,592</strong>Unique inputs</div><div><strong>193,068</strong>Verification checks</div><div><strong>0</strong>Failed input checks</div><div><strong>0</strong>Verified repairs</div></div>
+    <section><div class="line"><h2>Omega activity</h2><b>6h 0m 2s · 98.98% active</b></div>
+    <div class="chart" role="img" aria-label="Batch starts in 72 equal intervals. Orange marks batches for review."><i class="" style="height:100.00%" title="17:21:57 UTC · 119 batches"></i><i class="" style="height:79.83%" title="17:26:57 UTC · 95 batches"></i><i class="" style="height:63.87%" title="17:31:57 UTC · 76 batches"></i><i class="" style="height:65.55%" title="17:36:57 UTC · 78 batches"></i><i class="" style="height:72.27%" title="17:41:57 UTC · 86 batches"></i><i class="" style="height:76.47%" title="17:46:57 UTC · 91 batches"></i><i class="" style="height:74.79%" title="17:51:57 UTC · 89 batches"></i><i class="" style="height:68.07%" title="17:56:57 UTC · 81 batches"></i><i class="" style="height:73.95%" title="18:01:57 UTC · 88 batches"></i><i class="" style="height:94.96%" title="18:06:57 UTC · 113 batches"></i><i class="" style="height:94.96%" title="18:11:57 UTC · 113 batches"></i><i class="" style="height:94.96%" title="18:16:57 UTC · 113 batches"></i><i class="" style="height:92.44%" title="18:21:57 UTC · 110 batches"></i><i class="" style="height:76.47%" title="18:26:57 UTC · 91 batches"></i><i class="" style="height:70.59%" title="18:31:57 UTC · 84 batches"></i><i class="" style="height:73.95%" title="18:36:57 UTC · 88 batches"></i><i class="" style="height:72.27%" title="18:41:57 UTC · 86 batches"></i><i class="" style="height:74.79%" title="18:46:57 UTC · 89 batches"></i><i class="" style="height:73.11%" title="18:51:57 UTC · 87 batches"></i><i class="" style="height:73.95%" title="18:56:57 UTC · 88 batches"></i><i class="" style="height:73.95%" title="19:01:57 UTC · 88 batches"></i><i class="" style="height:74.79%" title="19:06:57 UTC · 89 batches"></i><i class="" style="height:73.95%" title="19:11:57 UTC · 88 batches"></i><i class="" style="height:73.95%" title="19:16:57 UTC · 88 batches"></i><i class="" style="height:73.11%" title="19:21:57 UTC · 87 batches"></i><i class="" style="height:73.95%" title="19:26:57 UTC · 88 batches"></i><i class="" style="height:71.43%" title="19:31:58 UTC · 85 batches"></i><i class="" style="height:73.95%" title="19:36:58 UTC · 88 batches"></i><i class="" style="height:74.79%" title="19:41:58 UTC · 89 batches"></i><i class="" style="height:75.63%" title="19:46:58 UTC · 90 batches"></i><i class="" style="height:74.79%" title="19:51:58 UTC · 89 batches"></i><i class="" style="height:76.47%" title="19:56:58 UTC · 91 batches"></i><i class="" style="height:74.79%" title="20:01:58 UTC · 89 batches"></i><i class="" style="height:89.08%" title="20:06:58 UTC · 106 batches"></i><i class="" style="height:90.76%" title="20:11:58 UTC · 108 batches"></i><i class="" style="height:90.76%" title="20:16:58 UTC · 108 batches"></i><i class="" style="height:90.76%" title="20:21:58 UTC · 108 batches"></i><i class="" style="height:73.95%" title="20:26:58 UTC · 88 batches"></i><i class="" style="height:69.75%" title="20:31:58 UTC · 83 batches"></i><i class="" style="height:69.75%" title="20:36:58 UTC · 83 batches"></i><i class="" style="height:68.07%" title="20:41:58 UTC · 81 batches"></i><i class="" style="height:67.23%" title="20:46:58 UTC · 80 batches"></i><i class="" style="height:69.75%" title="20:51:58 UTC · 83 batches"></i><i class="" style="height:87.39%" title="20:56:58 UTC · 104 batches"></i><i class="flag" style="height:82.35%" title="21:01:58 UTC · 98 batches"></i><i class="" style="height:86.55%" title="21:06:58 UTC · 103 batches"></i><i class="" style="height:84.03%" title="21:11:58 UTC · 100 batches"></i><i class="" style="height:76.47%" title="21:16:58 UTC · 91 batches"></i><i class="" style="height:76.47%" title="21:21:58 UTC · 91 batches"></i><i class="" style="height:78.99%" title="21:26:58 UTC · 94 batches"></i><i class="" style="height:80.67%" title="21:31:58 UTC · 96 batches"></i><i class="" style="height:84.03%" title="21:36:59 UTC · 100 batches"></i><i class="" style="height:64.71%" title="21:41:59 UTC · 77 batches"></i><i class="" style="height:59.66%" title="21:46:59 UTC · 71 batches"></i><i class="" style="height:60.50%" title="21:51:59 UTC · 72 batches"></i><i class="" style="height:61.34%" title="21:56:59 UTC · 73 batches"></i><i class="" style="height:59.66%" title="22:01:59 UTC · 71 batches"></i><i class="" style="height:57.14%" title="22:06:59 UTC · 68 batches"></i><i class="" style="height:57.14%" title="22:11:59 UTC · 68 batches"></i><i class="" style="height:57.14%" title="22:16:59 UTC · 68 batches"></i><i class="" style="height:53.78%" title="22:21:59 UTC · 64 batches"></i><i class="" style="height:58.82%" title="22:26:59 UTC · 70 batches"></i><i class="" style="height:57.98%" title="22:31:59 UTC · 69 batches"></i><i class="" style="height:59.66%" title="22:36:59 UTC · 71 batches"></i><i class="" style="height:58.82%" title="22:41:59 UTC · 70 batches"></i><i class="" style="height:60.50%" title="22:46:59 UTC · 72 batches"></i><i class="" style="height:58.82%" title="22:51:59 UTC · 70 batches"></i><i class="" style="height:59.66%" title="22:56:59 UTC · 71 batches"></i><i class="" style="height:59.66%" title="23:01:59 UTC · 71 batches"></i><i class="" style="height:58.82%" title="23:06:59 UTC · 70 batches"></i><i class="" style="height:59.66%" title="23:11:59 UTC · 71 batches"></i><i class="" style="height:61.34%" title="23:16:59 UTC · 73 batches"></i></div>
+    <div class="line meta"><span>17:21:57 UTC</span><span>Batch starts · Orange marks follow-up</span><span>23:21:59 UTC</span></div></section>
+    <aside><div class="label">First action · 1 flagged</div>
+    <h2>Investigate batch #4114 · Stock oversell</h2>
+    <div class="meta">21:05:21 UTC &nbsp; / &nbsp; 15.08 s &nbsp; / &nbsp; Seed 487938896</div>
+    <p>Check the Docker logs around this time for a possible timeout. The control stopped before the candidate ran. Omega continued and batch #4115 passed independently.</p>
+    <p><b>Later replay</b> · The stock candidate passed 62 discovery checks and 30 verification checks. The original Docker interruption remains unexplained.</p>
+    <code>npm run investigate -- stock 487938896 0</code><small>Start a fresh Omega run on the current checkout with zero repair requests. The historical outcome remains unchanged. Inspect runner logs if the control fails again.</small>
+    </aside>
+    <section><h2>Checkout results</h2>
+    <table><thead><tr><th scope="col">Scenario</th><th scope="col">Batches</th><th scope="col">Passed</th><th scope="col">Review ready</th></tr></thead>
+    <tbody><tr><th scope="row">Duplicate payments</th><td>2,076</td><td>2,076</td>
+      <td>2,076</td></tr><tr><th scope="row">Stock oversell</th><td>2,077</td><td>2,076</td>
+      <td>2,076</td></tr><tr><th scope="row">Interrupted checkout</th><td>2,076</td><td>2,076</td>
+      <td>2,076</td></tr></tbody></table>
+    <p><b>SonarQube</b> · 6,228 batches with an OK gate snapshot.
+    <b>Tirion</b> · 0 repair requests.</p>
+    <small>Gate snapshots may be reused. A developer must approve any merge.</small></section>
+    <footer class="line"><b>MoonCart &nbsp; / &nbsp; Local checkout simulation</b><span>Revision 1e3e62c3</span></footer>
+    </main></body></html>

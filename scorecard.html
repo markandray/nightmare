@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout Reliability Scorecard · Nightmare</title>
+  <style>*{box-sizing:border-box}
+body{margin:0;color:#f6f6ff;background:radial-gradient(ellipse at 70% 0,#231f43,transparent 48%),#0a0c15;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(92%,890px);margin:42px auto}
+header,.bar>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header,.tag{font:600 12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.09em;color:#baa7ff;text-transform:uppercase}
+h1,h2{line-height:1.1;letter-spacing:-.04em}
+h1{font-size:clamp(30px,4vw,46px);margin:24px 0}
+h2{font-size:clamp(24px,3vw,32px);margin:12px 0}
+section,.method{padding:clamp(16px,4vw,32px);background:#131626;border:1px solid #32374f;border-radius:20px;margin:18px 0}
+.trial{background:linear-gradient(115deg,#1d203c,#11182b)}
+p,small,span{color:#bac2db}
+p{margin:10px 0 20px}
+small{display:block;margin-top:18px}
+.bar{display:grid;grid-template-columns:205px 1fr 80px;gap:20px;align-items:center;margin:12px 0}
+.track{background:#383952;border-radius:8px;overflow:hidden}
+.track div{height:13px;background:#ffad89;border-radius:8px}
+.bar+.bar .track div{background:#63e2bf}
+strong{text-align:right;font-size:20px}
+.gain,.bar+.bar strong{color:#6defc9}
+.gain{font-size:14px;font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.metrics div{background:#0c1020;border-radius:12px;padding:14px}
+.metrics span,summary span{font-size:13px}
+.metrics b{display:block;font-size:21px}
+i,a{color:#c8b4ff}
+summary{cursor:pointer;font-weight:650;padding:16px 0}
+summary::marker{color:#bdaaff}
+summary span{float:right;font-weight:500}
+details{border-top:1px solid #36394f}
+details p{font-size:14px;margin:0 0 14px}
+details .metrics{margin-bottom:16px}
+.method{padding-block:4px}
+.method[open]{padding-bottom:20px}
+@media(max-width:680px){
+main{margin:22px auto}
+header{font-size:10px}
+.bar{grid-template-columns:1fr 68px;gap:6px}
+.track{grid-column:1/-1;grid-row:2}
+.metrics{grid-template-columns:1fr;gap:6px}
+.metrics div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px}
+.metrics b{font-size:15px;text-align:right}
+summary span{float:none;display:block}
+}
+</style></head><body><nav style="padding:14px 5%;background:#15172e"><a href="./" style="color:#cfbeff">← Mission Control</a> &nbsp; <a href="report.pdf" style="color:white">Morning report PDF ↓</a></nav><main>
+  <header><b>NIGHTMARE &nbsp; / &nbsp; MOONCART</b><span>Local simulation</span></header>
+  <h1>Checkout Reliability Scorecard</h1>
+  <section class="trial">
+    <div class="tag">Tirion repair trial &nbsp; · &nbsp; Seed 421</div>
+    <h2>23 failing cases now pass</h2>
+    <p>After four orders, a retry could create a duplicate. Omega isolated the repeated payment. Tirion removed the four-order cutoff in one request.</p>
+    <div class="bar"><div><b>Before repair</b><span>25 / 48</span></div>
+  <div class="track"><div style="width:52.1%"></div></div>
+  <strong>52.1%</strong></div>
+    <div class="bar"><div><b>After repair</b><span>48 / 48</span></div>
+  <div class="track"><div style="width:100.0%"></div></div>
+  <strong>100.0%</strong></div>
+    <p class="gain">+47.9 percentage points &nbsp; · &nbsp; 0 regressions</p>
+    <div class="metrics"><div><span>Extra orders</span><b>122 <i>→</i> 0</b></div>
+    <div><span>Excess units deducted</span><b>122 <i>→</i> 0</b></div>
+    <div><span>Independent holdouts</span><b>16 / 16 passed</b></div></div>
+    <small>Intentional defect · The same 48 generated inputs were tested twice. All 14 fixed checks passed even before the repair. Holdouts are counted separately.</small>
+  </section>
+  <section>
+    <div class="tag">Omega overnight &nbsp; / &nbsp; night01</div>
+    <h2>298,944 paired checkout simulations</h2>
+    <p>Each row compares a deliberately faulty control with an existing candidate on the same targeted inputs. No repairs ran overnight. Select a scenario to see its counts.</p>
+    <details open><summary>Interrupted checkout<span>99,648 pairs</span></summary>
+    <p>Counting orders alone missed the bug. Retrying a reservation deducted stock twice.</p><div class="metrics">
+    <div><span>Failed cases</span><b>99,648 <i>→</i> 0</b></div>
+    <div><span>Extra orders</span><b>0 <i>→</i> 0</b></div>
+    <div><span>Excess units deducted</span><b>475,872 <i>→</i> 0</b></div>
+    </div></details>
+    <details ><summary>Duplicate payment<span>99,648 pairs</span></summary>
+    <p>The faulty handler treated repeat deliveries as new purchases.</p><div class="metrics">
+    <div><span>Failed cases</span><b>99,648 <i>→</i> 0</b></div>
+    <div><span>Extra orders</span><b>956,020 <i>→</i> 0</b></div>
+    <div><span>Excess units deducted</span><b>956,020 <i>→</i> 0</b></div>
+    </div></details>
+    <details ><summary>Stock oversell<span>99,648 pairs</span></summary>
+    <p>The faulty handler accepted orders after inventory ran out.</p><div class="metrics">
+    <div><span>Failed cases</span><b>99,648 <i>→</i> 0</b></div>
+    <div><span>Extra orders</span><b>1,037,726 <i>→</i> 0</b></div>
+    <div><span>Excess units deducted</span><b>1,037,726 <i>→</i> 0</b></div>
+    </div></details>
+    <small>6,228 batches × 48 discovery inputs. Batch #4114 stopped before candidate verification. The 99,648 holdout inputs had no matched control and are excluded.</small>
+  </section>
+  <details class="method"><summary>How to read the numbers</summary>
+    <p>A case passes when the observed cart matches the expected cart. Extra orders and excess deductions sum only positive differences per case. They can overlap and should never be added together.</p>
+    <p>Counts describe simulated carts, not actual losses, production reliability or distinct defects. The repair trial is separate from the six-hour run.</p>
+    <a href="https://github.com/markandray/nightmare/tree/d321dec/evidence/repair">Repair records ↗</a> &nbsp;
+    <a href="https://github.com/markandray/nightmare/tree/d321dec/evidence/night01">Night ledger ↗</a>
+  </details>
+  </main></body></html>

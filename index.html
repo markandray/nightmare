@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mission control · Nightmare</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="Explore six hours of recorded Omega checkout tests, one incomplete investigation and a separate Tirion repair.">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+ <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="explorer.css">
+  <script type="module" src="explorer.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="history" viewBox="0 0 24 24"><path d="M3 5v5h5M3.5 10a9 9 0 1 1 1 7M12 7v5l3 2"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zm0 0v6h6M8 13h8m-8 4h6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6m-5.5 0a9 9 0 1 1 1 7"/></symbol>
+    <symbol id="inspect" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+    <symbol id="flask" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><path d="M12 8v5m0 3v.2M10.4 4 2 18q-1 2 2 2h16q3 0 2-2L13.6 4q-1.6-2.5-3.2 0Z"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M1 12h6l3-9 4 18 3-9h6"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+  </svg>
+  <header><nav class="wrap" aria-label="Main">
+    <strong><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" stroke="none" d="M24 2A18 18 0 1 0 38 26 15 15 0 0 1 24 2Z"/><path d="M12 20h7l3-7 4 13 3-8 2 2h8" stroke-width="2.3"/></svg>Nightmare</strong>
+    <span class="crumb">Mission Control</span>
+    <span id="connection">Read-only archive</span></nav></header>
+  <main class="wrap">
+    <div class="switcher"><a href="#results" aria-current="true">Run explorer</a><a href="#repair">Repair trial</a><a href="https://youtu.be/bQActFBSXkw">▶ Demo</a><a href="https://github.com/markandray/nightmare">GitHub ↗</a></div>
+    <section id="results" aria-label="Recorded overnight results">
+      <div class="stripe"><div><div class="kicker">OMEGA &nbsp; / &nbsp; NIGHT01 &nbsp; / &nbsp; 18 DEC 2026 UTC</div>
+        <h1>Overnight results</h1></div>
+        <div class="films"><a href="scorecard.html" target="_blank" rel="noopener">Reliability scorecard ↗</a><a href="evidence.zip" download>Evidence ZIP ↓</a>
+        <a class="dawn" href="morning.html" target="_blank" rel="noopener">☀ Morning report ↗</a></div>
+      </div>
+      <p id="loading" role="status">Verifying 6,229 recorded batches…</p>
+      <div id="data" hidden>
+        <div id="stats" class="card"></div>
+        <div class="split">
+          <section class="card sheet">
+            <div class="stripe"><h2><svg><use href="#pulse"/></svg>Investigation timeline</h2>
+              <select id="filter" aria-label="Filter timeline by scenario">
+                <option value="">All scenarios</option><option value="duplicate">Duplicate payment</option>
+                <option value="stock">Stock oversell</option><option value="recovery">Checkout recovery</option>
+              </select>
+            </div>
+            <div id="scope"></div>
+            <div id="bars" aria-label="Batch starts by time"></div>
+            <div id="axis"></div>
+            <div class="stripe key"><span>UTC · Select a bar to inspect its batches</span><button id="incident">◆ Incomplete · #4114</button></div>
+          </section>
+          <section class="card sheet inspector">
+            <div class="stripe"><h2 id="batch" aria-live="polite">Batch details</h2><span id="verdict"></span></div>
+            <div id="facts"></div>
+            <p id="explain"></p>
+            <div class="stripe"><button id="prev">← Previous</button><button id="next">Next batch →</button></div>
+          </section>
+        </div>
+        <section class="card sheet ledger">
+          <div class="stripe"><h2>Batch ledger</h2><a href="https://raw.githubusercontent.com/markandray/nightmare/c3ddb89a819d84b177e760d1338a6024c75ea353/runs/night01/batches.jsonl">Raw log · 12 MB ↗</a>
+            <form id="jump"><input required type="number" id="lookup" aria-label="Batch index" placeholder="Batch ID" min="0"><button>Go</button></form>
+          </div>
+          <div id="rows"></div>
+          <div class="stripe"><button id="earlier">← Earlier</button><span id="range"></span><button id="later">Later →</button></div>
+          <details><summary>Selected batch · Omega event log</summary><pre id="trace"></pre></details>
+        </section>
+      </div>
+      <section class="card sheet demo" id="repair">
+        <div class="kicker">SEPARATE TRIAL &nbsp; / &nbsp; SEED 421</div>
+        <h2>One Tirion request fixed the duplicate payment</h2>
+        <p>After four orders, retries slipped through. Omega reduced nine deliveries to five and sent the failed case to Tirion.</p>
+        <div class="patch"><div>Before · 23 of 62 checks failed<code id="before"></code></div>
+          <div>After · 63 repair checks and 30 verification checks passed<code id="after"></code></div></div>
+        <p>Review stayed blocked. The SonarQube gate covered different code.</p>
+        <div class="patch"><div><h2>Repair replay</h2><video controls preload="metadata" playsinline src="repair.mp4" aria-label="Tirion repair replay"></video><a href="https://github.com/markandray/nightmare/tree/c3ddb89/evidence/repair">Trial evidence ↗</a></div>
+ <div><h2>Checkpoint recovery</h2><video controls preload="metadata" playsinline src="recovery.mp4" aria-label="Omega recovery replay"></video><a href="https://github.com/markandray/nightmare/blob/c3ddb89/evidence/recovery/events.jsonl">Recovery events ↗</a></div></div>
+      </section>
+    </section>
+</main></body></html>

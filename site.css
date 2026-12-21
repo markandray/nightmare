@@ -1,0 +1,6 @@
+#connection{margin-left:auto;color:var(--mint);border:0;padding:0}
+video{display:block;width:100%;aspect-ratio:16/9;margin:14px 0;background:#10131f}
+#repair{scroll-margin-top:90px}.switcher a:last-child{margin-left:auto}
+#results .films{gap:15px}#results .films a{font-size:13px}
+@media(max-width:720px){.switcher{flex-wrap:wrap;font-size:12px;gap:10px}.ledger>.stripe{flex-wrap:wrap}#results .films{gap:12px}#results .films a{font-size:12px}#connection{font-size:11px}.switcher a{padding-bottom:9px}}
+@media(max-width:600px){nav.wrap{display:flex;justify-content:space-between;padding-bottom:12px}}
