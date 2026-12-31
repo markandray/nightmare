@@ -297,7 +297,7 @@ async function execute(state: State, item: Slot) {
     mkdirSync(dir, { recursive: true });
     save(
       join(dir, 'failure.txt'),
-      'Overnight run failed. Check the scheduler log.',
+      `Overnight run failed. ${error instanceof Error ? error.message : String(error)}`,
     );
     return {
       ...item,

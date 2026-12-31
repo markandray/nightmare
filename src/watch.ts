@@ -26,6 +26,14 @@ const digest = (source: string) =>
   createHash('sha256').update(source).digest('hex');
 const samples = { duplicate: 'payment', stock: 'stock', recovery: 'recovery' };
 
+function requireCases<T extends { cases: unknown[]; error?: string }>(
+  checks: T,
+  fallback: string,
+) {
+  if (!checks.cases.length) throw Error(checks.error ?? fallback);
+  return checks;
+}
+
 export type Investigation = {
   seed: number;
   seen: Set<string>;
@@ -98,9 +106,10 @@ export async function watch(
   };
   async function probe(code: string, holdout = false) {
     event('docker');
-    const checks = await verify(code, scenario, suite(holdout));
-    if (!checks.cases.length) throw Error('Docker verification unavailable');
-    return checks;
+    return requireCases(
+      await verify(code, scenario, suite(holdout)),
+      'Docker verification unavailable',
+    );
   }
   async function reduce(candidate: string, failure: Trace | undefined) {
     if (!failure?.key || !investigation?.covered) return failure;
@@ -117,10 +126,10 @@ export async function watch(
         async (batch) => {
           const checks = await stage('shrink-' + ++round, async () => {
             event('docker');
-            const observed = await verify(candidate, scenario, batch, false);
-            if (!observed.cases.length)
-              throw Error('No reduction observations');
-            return observed;
+            return requireCases(
+              await verify(candidate, scenario, batch, false),
+              'No reduction observations',
+            );
           });
           const failed = checks.cases.filter(
             (c: { passed: boolean }) => !c.passed,
@@ -204,8 +213,7 @@ export async function watch(
           ...suite(),
           reduction.minimal,
         ]);
-        if (!result.cases.length) throw Error('Repair check unavailable');
-        return result;
+        return requireCases(result, 'Repair check unavailable');
       });
       event('candidate', { attempt: 2, passed: checks.passed });
     }
