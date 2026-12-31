@@ -149,6 +149,6 @@ Expect one baseline and one reference result. Omega resumes from the saved check
 
 [Tirion development evidence](docs/tirion-development.md) includes session excerpts, source comparisons and an Omega replay.
 
-Tirion was the primary coding agent for the seeded generator, quality integration, repair decisions and other components, including the evidence filters. Omega 1.4.1 orchestrates the workflows. Codex assisted with planning, implementation, integration, documentation and testing. SonarQube Cloud analyzes the repository. GitHub Actions runs the regression suite.
+Tirion was the primary coding agent for the seeded generator, quality integration, repair decisions and other components, including the evidence filters. Omega 1.4.1 orchestrates the workflows. Codex assisted with planning, implementation, integration, documentation and testing. After the hackathon, Claude wrote the fix that keeps Docker errors from failed batches and the [checkout retry package](packages/nightmare-checkout/README.md). SonarQube Cloud analyzes the repository. GitHub Actions runs the regression suite.
 
 [MIT license](LICENSE)

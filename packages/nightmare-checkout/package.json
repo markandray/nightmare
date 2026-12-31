@@ -1,0 +1,32 @@
+{
+  "name": "nightmare-checkout",
+  "version": "0.1.0",
+  "description": "Find out whether retrying a checkout can create a second order, a second charge or lose stock",
+  "keywords": ["idempotency", "retry", "checkout", "webhook", "testing"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/markandray/nightmare.git",
+    "directory": "packages/nightmare-checkout"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "nightmare-checkout": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "example": "node src/cli.ts test examples/shop/broken.nightmare.ts",
+    "prepack": "node scripts/build.mjs",
+    "test": "node --test test/*.test.ts"
+  }
+}
