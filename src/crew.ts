@@ -185,7 +185,13 @@ export async function runCrew(
         { checkpoint },
       )
     : await runner.run(workflow, { input: {} });
-  if (run.status !== 'succeeded')
-    throw new Error(run.error ?? `Workflow ${run.status}`);
+  if (run.status !== 'succeeded') {
+    const failed = run.steps.findLast((step) => step.status === 'failed');
+    throw new Error(
+      failed?.error
+        ? `Workflow ${run.status} at ${failed.nodeId}: ${failed.error}`
+        : `Workflow ${run.status}`,
+    );
+  }
   save(finalFile, { workflowRunId: run.id, status: run.status });
 }

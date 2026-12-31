@@ -109,6 +109,25 @@ const docker = promisify(execFile);
 const flags = ['--experimental-strip-types', '--input-type=module-typescript'];
 const maxBuffer = 64 * 1024;
 
+// Keep what Docker reported. A passing rerun cannot recover a lost cause.
+export function dockerFailure(error: unknown, elapsedMs: number) {
+  const { code, killed, signal, stderr } = (error ?? {}) as {
+    code?: string | number;
+    killed?: boolean;
+    signal?: string;
+    stderr?: string;
+  };
+  let reason = 'failed';
+  if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER')
+    reason = 'exceeded the 64 KiB output limit';
+  else if (killed) reason = 'exceeded the 15s timeout';
+  const details = [`after ${(elapsedMs / 1000).toFixed(1)}s`];
+  if (code != null) details.push(`code ${code}`);
+  if (signal) details.push(`signal ${signal}`);
+  const output = stderr?.trim() || String(error);
+  return `Docker verification ${reason} (${details.join(', ')}): ${output.slice(-2000)}`;
+}
+
 export async function verify(
   candidate: string,
   scenario: Scenario = 'duplicate',
@@ -146,6 +165,7 @@ process.stdout.write(execFileSync(process.execPath, ${JSON.stringify(flags)}, {
   input: ${JSON.stringify(program)}, timeout: 5000, killSignal: 'SIGKILL', maxBuffer: ${maxBuffer}
 }));`;
   const fail = (error: string) => ({ passed: false, cases: [], error });
+  const started = performance.now();
   try {
     const run = docker(
       'docker',
@@ -199,12 +219,7 @@ process.stdout.write(execFileSync(process.execPath, ${JSON.stringify(flags)}, {
   } catch (error) {
     if (error instanceof SyntaxError)
       return fail(`Expected only cart JSON on stdout: ${error.message}`);
-    if (error instanceof Error && 'killed' in error && error.killed) {
-      return fail(
-        'Docker verification exceeded the 15s timeout or 64 KiB output limit.',
-      );
-    }
-    return fail(`Docker verification failed: ${String(error).slice(0, 2000)}`);
+    return fail(dockerFailure(error, performance.now() - started));
   }
 }
 
