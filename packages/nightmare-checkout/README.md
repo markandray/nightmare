@@ -137,7 +137,7 @@ Later duplicates and interruptions replay exactly, as long as your app behaves t
 | `--cases` | 60 | Shared between the scenarios |
 | `--scenario` | all | `duplicate`, `concurrent` or `interrupted`. Repeat to pick several |
 | `--timeout` | 5000 | Milliseconds allowed for one request |
-| `--out` | | Also write the result as JSON |
+| `--json` | | Print the result as JSON. The readable report goes to stderr |
 
 Exit code 0 means passed, 1 means a retry went wrong, and 2 means the test could not run, for example because `setup()` failed.
 

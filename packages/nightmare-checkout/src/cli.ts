@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -16,7 +15,7 @@ Options
   --cases <number>     How many cases to run (default 60)
   --scenario <name>    ${allScenarios.join(', ')}. Repeat to pick several
   --timeout <ms>       Time limit for one request (default 5000)
-  --out <file>         Also write the result as JSON
+  --json               Print the result as JSON, and the readable report to stderr
 
 Sequences
   "A A"          send checkout A, then send it again
@@ -49,23 +48,22 @@ async function main() {
       cases: { type: 'string' },
       scenario: { type: 'string', multiple: true },
       timeout: { type: 'string' },
-      out: { type: 'string' },
+      json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
-  if (values.help) return { code: 0, text: usage };
+  if (values.help) return { code: 0, text: usage, json: undefined };
   const [command, file, sequence, ...extra] = positionals;
   const valid = file && !extra.length && (command === 'test' ? !sequence : command === 'replay' && sequence);
   if (!valid) throw new RangeError(usage);
 
   const timeout = whole('timeout', values.timeout);
-  const save = (result: object) => {
-    if (values.out) writeFileSync(values.out, JSON.stringify(result, null, 2) + '\n');
-  };
+  // The app runs in this process, so its own logging must not end up in the JSON.
+  if (values.json) process.stdout.write = process.stderr.write.bind(process.stderr);
+  const json = (result: object) => (values.json ? JSON.stringify(result, null, 2) : undefined);
   if (command === 'replay') {
     const result = await replayCheckout(await load(file), sequence, { timeout });
-    save(result);
-    return { code: result.passed ? 0 : 1, text: formatCase(result) };
+    return { code: result.passed ? 0 : 1, text: formatCase(result), json: json(result) };
   }
   const report = await testCheckout(await load(file), {
     timeout,
@@ -73,9 +71,10 @@ async function main() {
     cases: whole('cases', values.cases),
     scenarios: values.scenario as Scenario[] | undefined,
   });
-  save(report);
-  return { code: report.passed ? 0 : 1, text: formatReport(report, file) };
+  return { code: report.passed ? 0 : 1, text: formatReport(report, file), json: json(report) };
 }
+
+const print = process.stdout.write.bind(process.stdout);
 
 // Open servers or timers in the app must not keep the command running.
 const finish = (stream: NodeJS.WriteStream, text: string, code: number) =>
@@ -86,8 +85,9 @@ process.on('uncaughtException', (error) => {
 });
 
 try {
-  const { code, text } = await main();
-  finish(process.stdout, text, code);
+  const { code, text, json } = await main();
+  if (json) await new Promise<void>((done) => { print(json + '\n', () => done()); });
+  finish(json ? process.stderr : process.stdout, text, code);
 } catch (error) {
   const known = error instanceof AdapterError || error instanceof RangeError || (error as { code?: string }).code?.startsWith('ERR_PARSE_ARGS');
   const message = error instanceof Error ? error.message : String(error);

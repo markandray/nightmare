@@ -222,7 +222,7 @@ export async function testCheckout(adapter: CheckoutAdapter, options: Options = 
     }
     report.scenarios.push({ name, passed: traces.length - failed.length, total: traces.length });
     if (!failed.length) continue;
-    const first = failed.reduce((a, b) => (b.trace.flat().length < a.trace.flat().length ? b : a));
+    const first = failed.reduce((a, b) => (b.trace.flat().length < a.trace.flat().length ? b : a), failed[0]);
     const smallest = await shrink(adapter, first.trace, first.result, timeout);
     const known = report.failures.find((failure) => failure.sequence === smallest.result.sequence);
     if (known) {
